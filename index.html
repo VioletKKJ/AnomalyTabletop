@@ -3786,9 +3786,10 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       }
       nameWrap.firstChild.classList.toggle('dimmed', !!tok.name_hidden);
       nameWrap.firstChild.textContent = tok.name;
-      // Mantém a etiqueta ancorada ao token, mas desfaz rotação e espelhamento apenas no texto.
-      nameWrap.style.transform = 'none';
-      nameWrap.firstChild.style.transform = `translate(-50%, calc(4px * var(--inv-zoom, 1))) scaleX(${tok.flip_x ? -1 : 1}) rotate(${-(tok.rotation || 0)}deg)`;
+      // Compensa a transformação do token no contêiner inteiro, mantendo texto e fundo unidos.
+      // A ordem inversa desfaz primeiro o espelhamento e depois a rotação do token.
+      nameWrap.style.transform = `scaleX(${tok.flip_x ? -1 : 1}) rotate(${-(tok.rotation || 0)}deg)`;
+      nameWrap.firstChild.style.transform = '';
     } else if (nameWrap) { nameWrap.remove(); }
 
     el.style.transform = `rotate(${tok.rotation || 0}deg) scaleX(${tok.flip_x ? -1 : 1})`;
