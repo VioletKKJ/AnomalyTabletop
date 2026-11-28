@@ -4165,6 +4165,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       if (type === 'map' && (!document.body.classList.contains('map-editor-active') || currentRole !== 'mestre')) return;
       e.stopPropagation();
       resizing = true; el.resizing = true;
+      showCollabAction(type,itemId,collabMyName(),'redimensionando');
+      sendCollabEvent('collab_action_start',{element_type:type,element_id:String(itemId),action:'redimensionando'});
       handle.setPointerCapture(e.pointerId);
       startX = e.clientX; startY = e.clientY;
       const dataMap = type === 'token' ? tokenData : mapPieceData;
@@ -4199,6 +4201,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       if (!resizing) return;
       e.stopPropagation();
       resizing = false; el.resizing = false;
+      clearCollabAction(type,itemId);
+      sendCollabEvent('collab_action_end',{element_type:type,element_id:String(itemId)});
       const dataMap = type === 'token' ? tokenData : mapPieceData;
       const item = dataMap.get(itemId);
       const url = type === 'token' ? imageForToken(item) : item.src_url;
@@ -4221,6 +4225,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       if (type === 'map' && (!document.body.classList.contains('map-editor-active') || currentRole !== 'mestre')) return;
       e.stopPropagation();
       rotating = true;
+      showCollabAction(type,itemId,collabMyName(),'rotacionando');
+      sendCollabEvent('collab_action_start',{element_type:type,element_id:String(itemId),action:'rotacionando'});
       handle.setPointerCapture(e.pointerId);
     });
 
@@ -4250,6 +4256,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       if (!rotating) return;
       e.stopPropagation();
       rotating = false;
+      clearCollabAction(type,itemId);
+      sendCollabEvent('collab_action_end',{element_type:type,element_id:String(itemId)});
       const rect = el.getBoundingClientRect();
       const rad = Math.atan2(e.clientY - (rect.top + rect.height / 2), e.clientX - (rect.left + rect.width / 2));
       let deg = Math.round((rad * (180 / Math.PI)) + 90);
@@ -5001,10 +5009,10 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   document.addEventListener('contextmenu', (e) => e.preventDefault(), true);
   function collabMyName(){try{return(localStorage.getItem('tabletop_username')||'Aventureiro').slice(0,32)}catch(_){return'Aventureiro'}}
   function sendCollabEvent(event,payload){if(!cameraChannel||!currentRoomId||projectorMode)return;try{cameraChannel.send({type:'broadcast',event,payload:{...payload,user_id:String(currentUserId||''),name:collabMyName(),scene_id:currentSceneId}})}catch(_){}}
-  function showCollabAction(type,id,name){const el=(type==='token'?tokenEls:mapPieceEls).get(id);if(!el)return;let tag=el.querySelector(':scope > .collabActionTag');if(!tag){tag=document.createElement('div');tag.className='collabActionTag';el.appendChild(tag)}tag.textContent=name+' movendo'}
+  function showCollabAction(type,id,name,action='movendo'){const el=(type==='token'?tokenEls:mapPieceEls).get(id);if(!el)return;let tag=el.querySelector(':scope > .collabActionTag');if(!tag){tag=document.createElement('div');tag.className='collabActionTag';el.appendChild(tag)}tag.textContent=name+' '+action}
   function clearCollabAction(type,id){const el=(type==='token'?tokenEls:mapPieceEls).get(id),tag=el&&el.querySelector(':scope > .collabActionTag');if(tag)tag.remove()}
   const collabActionTimers=new Map();
-  function receiveCollabAction(p,active){if(!p||p.user_id===String(currentUserId)||p.scene_id!==currentSceneId||!['token','map'].includes(p.element_type)||!p.element_id)return;const key=p.element_type+':'+p.element_id;clearTimeout(collabActionTimers.get(key));if(active){showCollabAction(p.element_type,p.element_id,String(p.name||'Jogador').slice(0,32));collabActionTimers.set(key,setTimeout(()=>{clearCollabAction(p.element_type,p.element_id);collabActionTimers.delete(key)},12000))}else{clearCollabAction(p.element_type,p.element_id);collabActionTimers.delete(key)}}
+  function receiveCollabAction(p,active){if(!p||p.user_id===String(currentUserId)||p.scene_id!==currentSceneId||!['token','map'].includes(p.element_type)||!p.element_id)return;const key=p.element_type+':'+p.element_id;clearTimeout(collabActionTimers.get(key));if(active){showCollabAction(p.element_type,p.element_id,String(p.name||'Jogador').slice(0,32),String(p.action||'movendo').slice(0,24));collabActionTimers.set(key,setTimeout(()=>{clearCollabAction(p.element_type,p.element_id);collabActionTimers.delete(key)},12000))}else{clearCollabAction(p.element_type,p.element_id);collabActionTimers.delete(key)}}
   function receiveCollabPing(p){if(!p||p.scene_id!==currentSceneId||!Number.isFinite(+p.x)||!Number.isFinite(+p.y))return;const marker=document.createElement('div');marker.className='collabPing';marker.dataset.name=String(p.name||'Jogador').slice(0,32);marker.style.left=clamp(+p.x,0,100000)+'px';marker.style.top=clamp(+p.y,0,100000)+'px';board.appendChild(marker);setTimeout(()=>marker.remove(),3900)}
 
   boardWrap.addEventListener('contextmenu', (e) => {
