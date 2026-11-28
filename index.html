@@ -404,7 +404,7 @@
   #boardContextMenu button { width: 100%; justify-content: flex-start; background: transparent; border: none; margin: 2px 0; }
   #boardContextMenu button:hover { background: var(--panel-border); color: #fff; }
   #boardContextMenu hr { border: none; border-top: 1px solid var(--panel-border); margin: 6px 0; }
-  .collabActionTag{position:absolute;left:50%;top:-25px;transform:translateX(-50%);z-index:100000;padding:3px 8px;border-radius:20px;color:#fff;background:rgba(115,70,170,.96);border:1px solid rgba(255,255,255,.35);box-shadow:0 2px 9px #0009;font:600 11px/1.2 system-ui,sans-serif;white-space:nowrap;pointer-events:none}
+  .collabActionTag{position:absolute;left:50%;top:-23px;transform:translateX(-50%);z-index:100000;padding:2px 7px;border-radius:10px;color:#e5e5e5;background:rgba(45,47,52,.94);border:1px solid rgba(145,148,154,.35);box-shadow:0 1px 4px #0006;font:500 10px/1.25 system-ui,sans-serif;white-space:nowrap;pointer-events:none}
   .collabPing{position:absolute;z-index:100001;width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid #fff;border-radius:50%;background:rgba(157,78,223,.28);box-shadow:0 0 0 4px rgba(157,78,223,.3),0 2px 12px #0009;pointer-events:none;animation:collabPingIn .2s ease-out,collabPingOut .45s ease-in 3.2s forwards}
   .collabPing:after{content:attr(data-name);position:absolute;left:50%;top:36px;transform:translateX(-50%);padding:3px 7px;border-radius:12px;background:rgba(18,19,26,.94);border:1px solid rgba(255,255,255,.22);color:#fff;font:600 11px system-ui,sans-serif;white-space:nowrap}
   @keyframes collabPingIn{from{transform:scale(.45);opacity:.2}to{transform:scale(1);opacity:1}}@keyframes collabPingOut{to{opacity:0;transform:scale(1.35)}}
@@ -4099,6 +4099,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         if (dragging && !moved) {
           if (type === 'map' && !document.body.classList.contains('map-editor-active')) return;
           dragging = false; el.dragging = false; el.classList.remove('dragging');
+          clearCollabAction(type,itemId);
+          sendCollabEvent('collab_action_end',{element_type:type,element_id:String(itemId)});
           openContextMenu(type, itemId, px, py);
         }
       }, 550);
@@ -4157,6 +4159,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     }
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
+    el.addEventListener('lostpointercapture', end);
   }
 
   function attachResize(el, handle, itemId, type) {
@@ -4217,6 +4220,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     }
     handle.addEventListener('pointerup', end);
     handle.addEventListener('pointercancel', end);
+    handle.addEventListener('lostpointercapture', end);
   }
 
   function attachRotate(el, handle, itemId, type) {
@@ -5009,10 +5013,10 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   document.addEventListener('contextmenu', (e) => e.preventDefault(), true);
   function collabMyName(){try{return(localStorage.getItem('tabletop_username')||'Aventureiro').slice(0,32)}catch(_){return'Aventureiro'}}
   function sendCollabEvent(event,payload){if(!cameraChannel||!currentRoomId||projectorMode)return;try{cameraChannel.send({type:'broadcast',event,payload:{...payload,user_id:String(currentUserId||''),name:collabMyName(),scene_id:currentSceneId}})}catch(_){}}
-  function showCollabAction(type,id,name,action='movendo'){const el=(type==='token'?tokenEls:mapPieceEls).get(id);if(!el)return;let tag=el.querySelector(':scope > .collabActionTag');if(!tag){tag=document.createElement('div');tag.className='collabActionTag';el.appendChild(tag)}tag.textContent=name+' '+action}
+  function showCollabAction(type,id,name){const el=(type==='token'?tokenEls:mapPieceEls).get(id);if(!el)return;let tag=el.querySelector(':scope > .collabActionTag');if(!tag){tag=document.createElement('div');tag.className='collabActionTag';el.appendChild(tag)}tag.textContent=name}
   function clearCollabAction(type,id){const el=(type==='token'?tokenEls:mapPieceEls).get(id),tag=el&&el.querySelector(':scope > .collabActionTag');if(tag)tag.remove()}
   const collabActionTimers=new Map();
-  function receiveCollabAction(p,active){if(!p||p.user_id===String(currentUserId)||p.scene_id!==currentSceneId||!['token','map'].includes(p.element_type)||!p.element_id)return;const key=p.element_type+':'+p.element_id;clearTimeout(collabActionTimers.get(key));if(active){showCollabAction(p.element_type,p.element_id,String(p.name||'Jogador').slice(0,32),String(p.action||'movendo').slice(0,24));collabActionTimers.set(key,setTimeout(()=>{clearCollabAction(p.element_type,p.element_id);collabActionTimers.delete(key)},12000))}else{clearCollabAction(p.element_type,p.element_id);collabActionTimers.delete(key)}}
+  function receiveCollabAction(p,active){if(!p||p.user_id===String(currentUserId)||p.scene_id!==currentSceneId||!['token','map'].includes(p.element_type)||!p.element_id)return;const key=p.element_type+':'+p.element_id;clearTimeout(collabActionTimers.get(key));if(active){showCollabAction(p.element_type,p.element_id,String(p.name||'Jogador').slice(0,32));collabActionTimers.set(key,setTimeout(()=>{clearCollabAction(p.element_type,p.element_id);collabActionTimers.delete(key)},3500))}else{clearCollabAction(p.element_type,p.element_id);collabActionTimers.delete(key)}}
   function receiveCollabPing(p){if(!p||p.scene_id!==currentSceneId||!Number.isFinite(+p.x)||!Number.isFinite(+p.y))return;const marker=document.createElement('div');marker.className='collabPing';marker.dataset.name=String(p.name||'Jogador').slice(0,32);marker.style.left=clamp(+p.x,0,100000)+'px';marker.style.top=clamp(+p.y,0,100000)+'px';board.appendChild(marker);setTimeout(()=>marker.remove(),3900)}
 
   boardWrap.addEventListener('contextmenu', (e) => {
@@ -5040,7 +5044,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     boardContextToggleLive.textContent = camLive ? 'Desativar câmera ao vivo' : 'Ativar câmera ao vivo';
   });
 
-  boardContextSendPing.addEventListener('click',()=>{if(boardContextPoint&&currentSceneId)sendCollabEvent('collab_ping',{x:boardContextPoint.x,y:boardContextPoint.y});boardContextMenu.classList.remove('open');boardContextPoint=null});
+  boardContextSendPing.addEventListener('click',()=>{if(boardContextPoint&&currentSceneId){const payload={x:boardContextPoint.x,y:boardContextPoint.y,scene_id:currentSceneId,name:collabMyName()};receiveCollabPing(payload);sendCollabEvent('collab_ping',{x:payload.x,y:payload.y})}boardContextMenu.classList.remove('open');boardContextPoint=null});
   boardContextPullPlayers.addEventListener('click', () => {
     sendCamera(false, 'pull');
     boardContextMenu.classList.remove('open');
