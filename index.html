@@ -404,6 +404,10 @@
   #boardContextMenu button { width: 100%; justify-content: flex-start; background: transparent; border: none; margin: 2px 0; }
   #boardContextMenu button:hover { background: var(--panel-border); color: #fff; }
   #boardContextMenu hr { border: none; border-top: 1px solid var(--panel-border); margin: 6px 0; }
+  .collabActionTag{position:absolute;left:50%;top:-25px;transform:translateX(-50%);z-index:100000;padding:3px 8px;border-radius:20px;color:#fff;background:rgba(115,70,170,.96);border:1px solid rgba(255,255,255,.35);box-shadow:0 2px 9px #0009;font:600 11px/1.2 system-ui,sans-serif;white-space:nowrap;pointer-events:none}
+  .collabPing{position:absolute;z-index:100001;width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid #fff;border-radius:50%;background:rgba(157,78,223,.28);box-shadow:0 0 0 4px rgba(157,78,223,.3),0 2px 12px #0009;pointer-events:none;animation:collabPingIn .2s ease-out,collabPingOut .45s ease-in 3.2s forwards}
+  .collabPing:after{content:attr(data-name);position:absolute;left:50%;top:36px;transform:translateX(-50%);padding:3px 7px;border-radius:12px;background:rgba(18,19,26,.94);border:1px solid rgba(255,255,255,.22);color:#fff;font:600 11px system-ui,sans-serif;white-space:nowrap}
+  @keyframes collabPingIn{from{transform:scale(.45);opacity:.2}to{transform:scale(1);opacity:1}}@keyframes collabPingOut{to{opacity:0;transform:scale(1.35)}}
 
   #setupOverlay, #loginOverlay, #createRoomOverlay, #joinRoomOverlay, #cropOverlay, #playersOverlay, #scenesOverlay, #gridOverlay, #lightModal {
     position: fixed; inset: 0; background: rgba(10, 11, 15, 0.8); backdrop-filter: blur(8px); display: flex;
@@ -1474,6 +1478,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   <div id="boardContextMenu" role="menu" aria-label="Ações do tabuleiro">
     <button id="boardContextZoomIn" type="button">Aumentar zoom</button>
     <button id="boardContextZoomOut" type="button">Diminuir zoom</button>
+    <button id="boardContextSendPing" type="button">Enviar ping</button>
     <hr>
     <button id="boardContextPullPlayers" class="mestre-only" type="button">Puxar jogadores</button>
     <button id="boardContextToggleLive" class="mestre-only" type="button">Câmera ao vivo</button>
@@ -4073,6 +4078,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       }
       dragging = true; moved = false; el.dragging = true;
       el.classList.add('dragging');
+      showCollabAction(type,itemId,collabMyName());
+      sendCollabEvent('collab_action_start',{element_type:type,element_id:String(itemId)});
       el.setPointerCapture(e.pointerId);
       startX = e.clientX; startY = e.clientY;
       origX = parseFloat(el.style.left) || 0;
@@ -4130,6 +4137,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       clearTimeout(longPressTimer);
       if (!dragging) return;
       dragging = false; el.dragging = false; el.classList.remove('dragging'); el.lastDragEnd = Date.now();
+      clearCollabAction(type,itemId);
+      sendCollabEvent('collab_action_end',{element_type:type,element_id:String(itemId)});
       const group = el._dragGroup || [{ id: itemId, el }];
       delete el._dragGroup;
       if (type === 'token') {
@@ -4916,6 +4925,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     setCameraLocked(false);
     cameraChannel = sb.channel('camera-' + roomId, { config: { broadcast: { self: false } } })
       .on('broadcast', { event: 'camera' }, ({ payload }) => handleCameraMessage(payload))
+      .on('broadcast', { event: 'collab_action_start' }, ({ payload }) => receiveCollabAction(payload,true))
+      .on('broadcast', { event: 'collab_action_end' }, ({ payload }) => receiveCollabAction(payload,false))
+      .on('broadcast', { event: 'collab_ping' }, ({ payload }) => receiveCollabPing(payload))
       .on('broadcast', { event: 'grid' }, ({ payload }) => {
         if (currentRole === 'mestre' || !payload || payload.scene_id !== currentSceneId) return;
         gridConfig = normalizeGrid(payload.grid);
@@ -4983,8 +4995,17 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   const boardContextToggleLive = document.getElementById('boardContextToggleLive');
   const boardContextZoomIn = document.getElementById('boardContextZoomIn');
   const boardContextZoomOut = document.getElementById('boardContextZoomOut');
+  const boardContextSendPing = document.getElementById('boardContextSendPing');
+  let boardContextPoint = null;
 
   document.addEventListener('contextmenu', (e) => e.preventDefault(), true);
+  function collabMyName(){try{return(localStorage.getItem('tabletop_username')||'Aventureiro').slice(0,32)}catch(_){return'Aventureiro'}}
+  function sendCollabEvent(event,payload){if(!cameraChannel||!currentRoomId||projectorMode)return;try{cameraChannel.send({type:'broadcast',event,payload:{...payload,user_id:String(currentUserId||''),name:collabMyName(),scene_id:currentSceneId}})}catch(_){}}
+  function showCollabAction(type,id,name){const el=(type==='token'?tokenEls:mapPieceEls).get(id);if(!el)return;let tag=el.querySelector(':scope > .collabActionTag');if(!tag){tag=document.createElement('div');tag.className='collabActionTag';el.appendChild(tag)}tag.textContent=name+' movendo'}
+  function clearCollabAction(type,id){const el=(type==='token'?tokenEls:mapPieceEls).get(id),tag=el&&el.querySelector(':scope > .collabActionTag');if(tag)tag.remove()}
+  const collabActionTimers=new Map();
+  function receiveCollabAction(p,active){if(!p||p.user_id===String(currentUserId)||p.scene_id!==currentSceneId||!['token','map'].includes(p.element_type)||!p.element_id)return;const key=p.element_type+':'+p.element_id;clearTimeout(collabActionTimers.get(key));if(active){showCollabAction(p.element_type,p.element_id,String(p.name||'Jogador').slice(0,32));collabActionTimers.set(key,setTimeout(()=>{clearCollabAction(p.element_type,p.element_id);collabActionTimers.delete(key)},12000))}else{clearCollabAction(p.element_type,p.element_id);collabActionTimers.delete(key)}}
+  function receiveCollabPing(p){if(!p||p.scene_id!==currentSceneId||!Number.isFinite(+p.x)||!Number.isFinite(+p.y))return;const marker=document.createElement('div');marker.className='collabPing';marker.dataset.name=String(p.name||'Jogador').slice(0,32);marker.style.left=clamp(+p.x,0,100000)+'px';marker.style.top=clamp(+p.y,0,100000)+'px';board.appendChild(marker);setTimeout(()=>marker.remove(),3900)}
 
   boardWrap.addEventListener('contextmenu', (e) => {
     const tokenTarget = e.target.closest('.token');
@@ -4998,6 +5019,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     }
 
     e.preventDefault();
+    boardContextPoint = boardPointFromEvent(e);
     boardContextMenu.classList.add('open');
 
     const menuWidth = boardContextMenu.offsetWidth;
@@ -5010,6 +5032,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     boardContextToggleLive.textContent = camLive ? 'Desativar câmera ao vivo' : 'Ativar câmera ao vivo';
   });
 
+  boardContextSendPing.addEventListener('click',()=>{if(boardContextPoint&&currentSceneId)sendCollabEvent('collab_ping',{x:boardContextPoint.x,y:boardContextPoint.y});boardContextMenu.classList.remove('open');boardContextPoint=null});
   boardContextPullPlayers.addEventListener('click', () => {
     sendCamera(false, 'pull');
     boardContextMenu.classList.remove('open');
@@ -5030,6 +5053,11 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     boardContextMenu.classList.remove('open');
   });
 
+  let boardLongPress=null;
+  function cancelBoardLongPress(){if(boardLongPress){clearTimeout(boardLongPress.timer);boardLongPress=null}}
+  boardWrap.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||currentTool!=='select'||inAnyEditor()||e.target.closest('.token,.mapPiece,.light-marker,#boardContextMenu'))return;const sx=e.clientX,sy=e.clientY;cancelBoardLongPress();boardLongPress={sx,sy,timer:setTimeout(()=>{if(!boardLongPress)return;boardLongPress=null;boardContextPoint=boardPointFromEvent({clientX:sx,clientY:sy});boardContextMenu.classList.add('open');const w=boardContextMenu.offsetWidth,h=boardContextMenu.offsetHeight;boardContextMenu.style.left=Math.max(8,Math.min(sx,innerWidth-w-8))+'px';boardContextMenu.style.top=Math.max(8,Math.min(sy,innerHeight-h-8))+'px';boardContextToggleLive.textContent=camLive?'Desativar câmera ao vivo':'Ativar câmera ao vivo'},600)}},true);
+  boardWrap.addEventListener('pointermove',e=>{if(boardLongPress&&Math.hypot(e.clientX-boardLongPress.sx,e.clientY-boardLongPress.sy)>10)cancelBoardLongPress()},true);
+  boardWrap.addEventListener('pointerup',cancelBoardLongPress,true);boardWrap.addEventListener('pointercancel',cancelBoardLongPress,true);
   document.addEventListener('pointerdown', (e) => {
     if (!boardContextMenu.contains(e.target)) {
       boardContextMenu.classList.remove('open');
