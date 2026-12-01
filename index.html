@@ -1010,24 +1010,36 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
 
   <!-- Conexão Supabase -->
   <div id="setupOverlay">
-    <div class="card" style="position:relative">
-      <button id="settingsCloseBtn" type="button" class="hidden" aria-label="Fechar configurações" title="Fechar" style="position:absolute;top:12px;right:12px;width:32px;height:32px;padding:0;font-size:20px;line-height:1;border-radius:8px">×</button>
-      <h2>Configurações</h2>
+    <div class="card">
+      <h2>Conectar ao Supabase</h2>
       <p>Cole o <strong>Project URL</strong> e a <strong>anon public key</strong> do seu projeto.</p>
-      <div style="margin:16px 0 12px;padding-top:14px;border-top:1px solid var(--panel-border)">
-        <label for="themeColorInput">Tema do VTT</label>
-        <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
-          <input id="themeColorInput" type="color" value="#9d4edf" aria-label="Cor principal do VTT" style="width:48px;height:38px;padding:3px;cursor:pointer">
-          <span style="font-size:12px;color:var(--text-dim)">Escolha a cor principal da interface. A preferência fica salva somente neste navegador.</span>
-        </div>
-        <button id="themeColorReset" type="button" style="margin-top:8px">Restaurar cor padrão</button>
-      </div>
       <label>Project URL</label>
       <input id="inpUrl" placeholder="https://xxxxx.supabase.co">
       <label>Anon public key</label>
       <input id="inpKey" placeholder="eyJhbGciOi...">
       <div id="setupError" style="color:var(--danger); font-size:12px; margin-bottom:8px;"></div>
       <button class="primary" id="btnConnect" style="width:100%">Conectar</button>
+    </div>
+  </div>
+
+  <div id="preferencesOverlay" class="hidden" style="position:fixed;inset:0;z-index:90001;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,6,10,.86);backdrop-filter:blur(10px);overflow-y:auto">
+    <div class="card" style="position:relative;width:min(520px,100%);max-height:90vh;overflow-y:auto">
+      <button id="preferencesCloseBtn" type="button" aria-label="Fechar configurações" title="Fechar" style="position:absolute;top:12px;right:12px;width:32px;height:32px;padding:0;font-size:20px;line-height:1;border-radius:8px">×</button>
+      <h2>Configurações</h2>
+      <p>Preferências pessoais deste navegador. Elas não alteram a experiência dos outros jogadores.</p>
+      <section style="margin:18px 0 12px;padding-top:14px;border-top:1px solid var(--panel-border)">
+        <h3 style="margin:0 0 12px;font-size:14px;color:var(--accent)">Preferências visuais</h3>
+        <label for="themeColorInput">Cor principal do VTT</label>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+          <input id="themeColorInput" type="color" value="#9d4edf" aria-label="Cor principal do VTT" style="width:48px;height:38px;padding:3px;cursor:pointer">
+          <span style="font-size:12px;color:var(--text-dim)">Personalize a cor de destaque da interface.</span>
+        </div>
+        <button id="themeColorReset" type="button" style="margin-top:8px">Restaurar cor padrão</button>
+      </section>
+      <section style="margin:18px 0 0;padding-top:14px;border-top:1px solid var(--panel-border)">
+        <h3 style="margin:0 0 8px;font-size:14px;color:var(--accent)">Configurações técnicas</h3>
+        <p style="font-size:12px;color:var(--text-dim);margin:0">Opções avançadas de desempenho, câmera e comportamento da interface poderão ficar nesta seção. Nenhuma configuração técnica foi alterada nesta etapa.</p>
+      </section>
     </div>
   </div>
 
@@ -1824,11 +1836,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   const inpKey = document.getElementById('inpKey');
   const setupError = document.getElementById('setupError');
   const btnConnect = document.getElementById('btnConnect');
-  const settingsCloseBtn = document.getElementById('settingsCloseBtn');
-  if (settingsCloseBtn) settingsCloseBtn.addEventListener('click', () => {
-    setupOverlay.classList.add('hidden');
-    settingsCloseBtn.classList.add('hidden');
-  });
+  const preferencesOverlay = document.getElementById('preferencesOverlay');
+  const preferencesCloseBtn = document.getElementById('preferencesCloseBtn');
+  if (preferencesCloseBtn) preferencesCloseBtn.addEventListener('click', () => preferencesOverlay.classList.add('hidden'));
 
   // Tema pessoal: salvo localmente, sem sincronização com a mesa ou Supabase.
   const themeColorInput = document.getElementById('themeColorInput');
@@ -8267,10 +8277,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   });
 
   settingsBtn.addEventListener('click', () => {
-    inpUrl.value = localStorage.getItem('tabletop_sb_url') || '';
-    inpKey.value = localStorage.getItem('tabletop_sb_key') || '';
-    setupOverlay.classList.remove('hidden');
-    settingsCloseBtn.classList.remove('hidden');
+    preferencesOverlay.classList.remove('hidden');
   });
 
   // ---------- Jogo local: abrir/copiar link da tela do projetor ----------
