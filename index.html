@@ -1013,6 +1013,14 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     <div class="card">
       <h2>Conectar ao Supabase</h2>
       <p>Cole o <strong>Project URL</strong> e a <strong>anon public key</strong> do seu projeto.</p>
+      <div style="margin:16px 0 12px;padding-top:14px;border-top:1px solid var(--panel-border)">
+        <label for="themeColorInput">Tema do VTT</label>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+          <input id="themeColorInput" type="color" value="#9d4edf" aria-label="Cor principal do VTT" style="width:48px;height:38px;padding:3px;cursor:pointer">
+          <span style="font-size:12px;color:var(--text-dim)">Escolha a cor principal da interface. A preferência fica salva somente neste navegador.</span>
+        </div>
+        <button id="themeColorReset" type="button" style="margin-top:8px">Restaurar cor padrão</button>
+      </div>
       <label>Project URL</label>
       <input id="inpUrl" placeholder="https://xxxxx.supabase.co">
       <label>Anon public key</label>
@@ -1815,6 +1823,34 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   const inpKey = document.getElementById('inpKey');
   const setupError = document.getElementById('setupError');
   const btnConnect = document.getElementById('btnConnect');
+
+  // Tema pessoal: salvo localmente, sem sincronização com a mesa ou Supabase.
+  const themeColorInput = document.getElementById('themeColorInput');
+  const themeColorReset = document.getElementById('themeColorReset');
+  const defaultThemeColor = '#9d4edf';
+  function applyThemeColor(value) {
+    const hex = /^#[0-9a-fA-F]{6}$/.test(value || '') ? value : defaultThemeColor;
+    const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+    const mix = (channel, target, amount) => Math.round(channel + (target - channel) * amount);
+    const toHex = n => n.toString(16).padStart(2, '0');
+    const hover = '#' + toHex(mix(r, 255, .18)) + toHex(mix(g, 255, .18)) + toHex(mix(b, 255, .18));
+    const dark = '#' + toHex(mix(r, 0, .22)) + toHex(mix(g, 0, .22)) + toHex(mix(b, 0, .22));
+    document.documentElement.style.setProperty('--accent', hex);
+    document.documentElement.style.setProperty('--accent-hover', hover);
+    document.documentElement.style.setProperty('--accent-gradient', 'linear-gradient(135deg, ' + dark + ' 0%, ' + hex + ' 100%)');
+    if (themeColorInput) themeColorInput.value = hex;
+  }
+  let savedThemeColor = defaultThemeColor;
+  try { savedThemeColor = localStorage.getItem('tabletop_theme_color') || defaultThemeColor; } catch (_) {}
+  applyThemeColor(savedThemeColor);
+  if (themeColorInput) themeColorInput.addEventListener('input', () => {
+    applyThemeColor(themeColorInput.value);
+    try { localStorage.setItem('tabletop_theme_color', themeColorInput.value); } catch (_) {}
+  });
+  if (themeColorReset) themeColorReset.addEventListener('click', () => {
+    applyThemeColor(defaultThemeColor);
+    try { localStorage.removeItem('tabletop_theme_color'); } catch (_) {}
+  });
 
   const loginOverlay = document.getElementById('loginOverlay');
   const inpUsername = document.getElementById('inpUsername');
