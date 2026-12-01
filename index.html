@@ -1058,6 +1058,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
           <span>Reduzir animações da interface</span>
         </label>
         <p style="font-size:11px;color:var(--text-dim);margin:5px 0 0 26px">Diminui transições e animações visuais. Não altera efeitos de iluminação ou regras da mesa.</p>
+        <button id="restoreAllPreferencesBtn" type="button" style="width:100%;margin-top:18px">Restaurar todas as configurações padrão</button>
       </section>
     </div>
   </div>
@@ -1916,6 +1917,21 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       try { localStorage.setItem('tabletop_reduce_animations', reduceAnimations ? '1' : '0'); } catch (_) {}
     });
   }
+  const restoreAllPreferencesBtn = document.getElementById('restoreAllPreferencesBtn');
+  if (restoreAllPreferencesBtn) restoreAllPreferencesBtn.addEventListener('click', () => {
+    applyThemeColor(defaultThemeColor);
+    zoomSensitivity = 0.10;
+    if (zoomSensitivityInput) zoomSensitivityInput.value = '10';
+    if (zoomSensitivityValue) zoomSensitivityValue.textContent = '10%';
+    reduceAnimations = false;
+    if (reduceAnimationsInput) reduceAnimationsInput.checked = false;
+    document.documentElement.classList.remove('reduce-ui-motion');
+    try {
+      localStorage.removeItem('tabletop_theme_color');
+      localStorage.removeItem('tabletop_zoom_sensitivity');
+      localStorage.removeItem('tabletop_reduce_animations');
+    } catch (_) {}
+  });
 
   const loginOverlay = document.getElementById('loginOverlay');
   const inpUsername = document.getElementById('inpUsername');
