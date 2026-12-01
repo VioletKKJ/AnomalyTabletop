@@ -1010,8 +1010,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
 
   <!-- Conexão Supabase -->
   <div id="setupOverlay">
-    <div class="card">
-      <h2>Conectar ao Supabase</h2>
+    <div class="card" style="position:relative">
+      <button id="settingsCloseBtn" type="button" class="hidden" aria-label="Fechar configurações" title="Fechar" style="position:absolute;top:12px;right:12px;width:32px;height:32px;padding:0;font-size:20px;line-height:1;border-radius:8px">×</button>
+      <h2>Configurações</h2>
       <p>Cole o <strong>Project URL</strong> e a <strong>anon public key</strong> do seu projeto.</p>
       <div style="margin:16px 0 12px;padding-top:14px;border-top:1px solid var(--panel-border)">
         <label for="themeColorInput">Tema do VTT</label>
@@ -1823,6 +1824,11 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   const inpKey = document.getElementById('inpKey');
   const setupError = document.getElementById('setupError');
   const btnConnect = document.getElementById('btnConnect');
+  const settingsCloseBtn = document.getElementById('settingsCloseBtn');
+  if (settingsCloseBtn) settingsCloseBtn.addEventListener('click', () => {
+    setupOverlay.classList.add('hidden');
+    settingsCloseBtn.classList.add('hidden');
+  });
 
   // Tema pessoal: salvo localmente, sem sincronização com a mesa ou Supabase.
   const themeColorInput = document.getElementById('themeColorInput');
@@ -8264,6 +8270,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     inpUrl.value = localStorage.getItem('tabletop_sb_url') || '';
     inpKey.value = localStorage.getItem('tabletop_sb_key') || '';
     setupOverlay.classList.remove('hidden');
+    settingsCloseBtn.classList.remove('hidden');
   });
 
   // ---------- Jogo local: abrir/copiar link da tela do projetor ----------
