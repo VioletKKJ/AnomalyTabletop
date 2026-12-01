@@ -1004,6 +1004,13 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   #mediaPanel .mdPlaylistActions button:disabled{opacity:.35;cursor:not-allowed}
   @media(max-width:430px){#mediaPanel .mdPlaylistManager{flex-wrap:wrap}#mediaPanel #musicPlaylistSelect{flex-basis:100%}#mediaPanel .mdPlaylistActions{width:100%}#mediaPanel .mdPlaylistActions button{flex:1}}
 
+  html.reduce-ui-motion *, html.reduce-ui-motion *::before, html.reduce-ui-motion *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
 </style>
 </head>
 <body>
@@ -1037,8 +1044,20 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         <button id="themeColorReset" type="button" style="margin-top:8px">Restaurar cor padrão</button>
       </section>
       <section style="margin:18px 0 0;padding-top:14px;border-top:1px solid var(--panel-border)">
-        <h3 style="margin:0 0 8px;font-size:14px;color:var(--accent)">Configurações técnicas</h3>
-        <p style="font-size:12px;color:var(--text-dim);margin:0">Opções avançadas de desempenho, câmera e comportamento da interface poderão ficar nesta seção. Nenhuma configuração técnica foi alterada nesta etapa.</p>
+        <h3 style="margin:0 0 12px;font-size:14px;color:var(--accent)">Configurações técnicas</h3>
+        <div style="margin:0 0 16px">
+          <label for="zoomSensitivityInput">Sensibilidade do zoom</label>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:6px">
+            <input id="zoomSensitivityInput" type="range" min="5" max="30" step="1" value="10" style="flex:1;accent-color:var(--accent)">
+            <span id="zoomSensitivityValue" style="min-width:42px;text-align:right;font-size:12px;color:var(--text-dim)">10%</span>
+          </div>
+          <p style="font-size:11px;color:var(--text-dim);margin:5px 0 0">Controla quanto a roda do mouse aproxima ou afasta a câmera a cada movimento.</p>
+        </div>
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
+          <input id="reduceAnimationsInput" type="checkbox" style="width:16px;height:16px;accent-color:var(--accent)">
+          <span>Reduzir animações da interface</span>
+        </label>
+        <p style="font-size:11px;color:var(--text-dim);margin:5px 0 0 26px">Diminui transições e animações visuais. Não altera efeitos de iluminação ou regras da mesa.</p>
       </section>
     </div>
   </div>
@@ -1867,6 +1886,36 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     applyThemeColor(defaultThemeColor);
     try { localStorage.removeItem('tabletop_theme_color'); } catch (_) {}
   });
+
+  // Preferências técnicas locais: não são sincronizadas com a mesa.
+  const zoomSensitivityInput = document.getElementById('zoomSensitivityInput');
+  const zoomSensitivityValue = document.getElementById('zoomSensitivityValue');
+  const reduceAnimationsInput = document.getElementById('reduceAnimationsInput');
+  let zoomSensitivity = 0.10;
+  try {
+    const storedZoomSensitivity = Number(localStorage.getItem('tabletop_zoom_sensitivity'));
+    if (Number.isFinite(storedZoomSensitivity) && storedZoomSensitivity >= 0.05 && storedZoomSensitivity <= 0.30) zoomSensitivity = storedZoomSensitivity;
+  } catch (_) {}
+  if (zoomSensitivityInput) {
+    zoomSensitivityInput.value = String(Math.round(zoomSensitivity * 100));
+    if (zoomSensitivityValue) zoomSensitivityValue.textContent = Math.round(zoomSensitivity * 100) + '%';
+    zoomSensitivityInput.addEventListener('input', () => {
+      zoomSensitivity = Math.min(0.30, Math.max(0.05, Number(zoomSensitivityInput.value) / 100));
+      if (zoomSensitivityValue) zoomSensitivityValue.textContent = Math.round(zoomSensitivity * 100) + '%';
+      try { localStorage.setItem('tabletop_zoom_sensitivity', String(zoomSensitivity)); } catch (_) {}
+    });
+  }
+  let reduceAnimations = false;
+  try { reduceAnimations = localStorage.getItem('tabletop_reduce_animations') === '1'; } catch (_) {}
+  document.documentElement.classList.toggle('reduce-ui-motion', reduceAnimations);
+  if (reduceAnimationsInput) {
+    reduceAnimationsInput.checked = reduceAnimations;
+    reduceAnimationsInput.addEventListener('change', () => {
+      reduceAnimations = reduceAnimationsInput.checked;
+      document.documentElement.classList.toggle('reduce-ui-motion', reduceAnimations);
+      try { localStorage.setItem('tabletop_reduce_animations', reduceAnimations ? '1' : '0'); } catch (_) {}
+    });
+  }
 
   const loginOverlay = document.getElementById('loginOverlay');
   const inpUsername = document.getElementById('inpUsername');
@@ -4832,7 +4881,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     if (cameraLocked || projectorMode) return;
     const rect = boardWrap.getBoundingClientRect();
     const cx = e.clientX - rect.left, cy = e.clientY - rect.top, oldScale = scale;
-    scale = Math.min(10, Math.max(0.05, scale * (e.deltaY < 0 ? 1.1 : 0.9)));
+    scale = Math.min(10, Math.max(0.05, scale * (e.deltaY < 0 ? (1 + zoomSensitivity) : (1 - zoomSensitivity))));
     boardX = cx - (scale / oldScale) * (cx - boardX); boardY = cy - (scale / oldScale) * (cy - boardY);
     applyZoom(); boardLocalStyle();
   }, { passive: false });
