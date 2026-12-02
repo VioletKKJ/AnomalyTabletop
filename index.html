@@ -994,6 +994,14 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   .roomStorageToolbar .danger,.roomStorageDeleteOne{background:rgba(220,65,75,.12);border-color:rgba(220,65,75,.4);color:#ff9a9f}
   .roomStorageList{overflow:auto;min-height:130px;padding:0 20px 16px}
   .roomStorageRow{display:flex;align-items:center;gap:12px;padding:11px 9px;border-top:1px solid #2c2f3b}
+  .roomStorageThumb{width:76px;height:64px;flex:none;border:1px solid #393d4c;border-radius:8px;background:#11131a;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0;color:#c9c4d8}
+  button.roomStorageThumb{cursor:zoom-in}
+  .roomStorageThumb img{display:block;width:100%;height:100%;object-fit:contain}
+  .roomStorageFileIcon{font-size:10px;font-weight:750;letter-spacing:.5px;color:#b9a0d4}
+  .roomStoragePreview{position:fixed;inset:0;z-index:12002;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:24px}
+  .roomStoragePreview.hidden{display:none!important}
+  .roomStoragePreview img{max-width:min(1100px,94vw);max-height:86vh;object-fit:contain;border-radius:8px;box-shadow:0 16px 60px rgba(0,0,0,.6)}
+  .roomStoragePreviewClose{position:absolute;top:18px;right:22px;width:42px;height:42px;border:0;border-radius:10px;background:#292c38;color:#fff;font-size:28px;cursor:pointer}
   .roomStorageCheck{width:16px;height:16px;accent-color:#9d4edf;flex:none}
   .roomStorageDetails{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
   .roomStorageDetails strong{font-size:12px;overflow-wrap:anywhere}.roomStorageDetails span{font-size:10px;color:#9298a8;overflow-wrap:anywhere}
@@ -7304,6 +7312,43 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     return overlay;
   }
 
+  function getRoomStorageImageType(file) {
+    const mime=String(file.contentType||'').toLowerCase();
+    const name=String(file.name||file.path||'').toLowerCase();
+    if(/^image\\/(png|jpeg|jpg|webp|gif|avif|bmp)$/.test(mime))return mime;
+    if(/\\.(png|jpe?g|webp|gif|avif|bmp)$/.test(name))return 'image/unknown';
+    return '';
+  }
+
+  function ensureRoomStoragePreview() {
+    let preview=document.getElementById('roomStoragePreview');
+    if(preview)return preview;
+    preview=document.createElement('div');
+    preview.id='roomStoragePreview';
+    preview.className='roomStoragePreview hidden';
+    preview.setAttribute('role','dialog');
+    preview.setAttribute('aria-modal','true');
+    const image=document.createElement('img');
+    image.alt='Pré-visualização do arquivo';
+    const close=document.createElement('button');
+    close.type='button';close.className='roomStoragePreviewClose';close.textContent='×';close.setAttribute('aria-label','Fechar pré-visualização');
+    const hide=()=>preview.classList.add('hidden');
+    close.addEventListener('click',hide);
+    preview.addEventListener('click',e=>{if(e.target===preview)hide();});
+    preview.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});
+    preview.append(image,close);
+    document.body.appendChild(preview);
+    return preview;
+  }
+
+  function showRoomStoragePreview(url,name) {
+    const preview=ensureRoomStoragePreview();
+    const image=preview.querySelector('img');
+    image.alt=name||'Pré-visualização do arquivo';
+    image.src=url;
+    preview.classList.remove('hidden');
+  }
+
   function updateRoomStorageSelection() {
     const overlay=document.getElementById('roomStorageOverlay');
     if(!overlay)return;
@@ -7327,6 +7372,23 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       if(!files.length){list.innerHTML='<div class="roomStorageEmpty">Nenhum arquivo novo armazenado nesta mesa.</div>';return;}
       files.forEach(file=>{
         const row=document.createElement('div');row.className='roomStorageRow';
+        const imageType=getRoomStorageImageType(file);
+        const publicUrl=sb.storage.from('tabletop').getPublicUrl(file.path).data.publicUrl;
+        const thumb=imageType?document.createElement('button'):document.createElement('div');
+        thumb.className='roomStorageThumb';
+        if(imageType){
+          thumb.type='button';thumb.title='Ampliar pré-visualização';
+          const img=document.createElement('img');img.loading='lazy';img.decoding='async';img.alt='Miniatura de '+(file.name||'imagem');img.src=publicUrl;
+          img.addEventListener('error',()=>{thumb.replaceChildren();const fallback=document.createElement('span');fallback.className='roomStorageFileIcon';fallback.textContent='IMG';thumb.appendChild(fallback);},{once:true});
+          thumb.appendChild(img);
+          thumb.addEventListener('click',()=>showRoomStoragePreview(publicUrl,file.name||'Imagem'));
+        }else{
+          const icon=document.createElement('span');icon.className='roomStorageFileIcon';
+          const mime=String(file.contentType||'').toLowerCase();
+          const ext=String(file.name||file.path||'').split('.').pop().toLowerCase();
+          icon.textContent=mime.startsWith('video/')||['mp4','webm','mov','mkv'].includes(ext)?'VÍDEO':mime.startsWith('audio/')||['mp3','wav','ogg','m4a','flac'].includes(ext)?'ÁUDIO':ext==='pdf'?'PDF':'ARQ.';
+          thumb.appendChild(icon);
+        }
         const check=document.createElement('input');check.type='checkbox';check.className='roomStorageCheck';check.dataset.path=file.path;check.addEventListener('change',updateRoomStorageSelection);
         const details=document.createElement('div');details.className='roomStorageDetails';
         const name=document.createElement('strong');name.textContent=file.name||file.path.split('/').pop();
@@ -7339,7 +7401,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
           try{await roomStorageRequest('delete',{paths:[file.path]});await loadRoomStorageFiles();}
           catch(err){alert('Não foi possível excluir: '+err.message);del.disabled=false;del.textContent='Excluir';}
         });
-        row.append(check,details,del);list.appendChild(row);
+        row.append(thumb,check,details,del);list.appendChild(row);
       });
       updateRoomStorageSelection();
     }catch(err){
