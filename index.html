@@ -2322,7 +2322,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
 
     if (!currentRoomId) throw new Error('Entre em uma mesa antes de enviar arquivos.');
     const path = `rooms/${currentRoomId}/${prefix}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const { error } = await sb.storage.from('tabletop').upload(path, blob, { contentType: blob.type || `application/octet-stream`, metadata: { originalName: fileName || `arquivo.${ext}` } });
+    const { error } = await sb.storage.from('tabletop').upload(path, blob, { contentType: blob.type || `application/octet-stream`, cacheControl: '31536000', metadata: { originalName: fileName || `arquivo.${ext}` } });
     if (error) throw error;
     const { data } = sb.storage.from('tabletop').getPublicUrl(path);
     return data.publicUrl;
