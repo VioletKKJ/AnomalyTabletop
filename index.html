@@ -1194,6 +1194,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       <div class="compressionField">
         <label for="imageQuality">Qualidade <span id="imageQualityValue">92%</span></label>
         <input id="imageQuality" type="range" min="60" max="100" step="1" value="92">
+        <p id="imageQualityHint" class="hint">Usada em imagens opacas convertidas para JPEG. Imagens com transparência são mantidas em PNG sem perda.</p>
       </div>
       <div class="compressionField">
         <label for="imageFormat">Formato</label>
@@ -2316,11 +2317,12 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   const imageMaxDimensionValue = document.getElementById('imageMaxDimensionValue');
   const imageQuality = document.getElementById('imageQuality');
   const imageQualityValue = document.getElementById('imageQualityValue');
+  const imageQualityHint = document.getElementById('imageQualityHint');
   const imageFormat = document.getElementById('imageFormat');
   const rememberImageSettings = document.getElementById('rememberImageSettings');
   const imageCompressionConfirm = document.getElementById('imageCompressionConfirm');
   const imageCompressionCancel = document.getElementById('imageCompressionCancel');
-  const imageCompressionDefaults = { token: 2048, map: 6144, state: 2048, library: 2048, item: 2048 };
+  const imageCompressionDefaults = { token: 2048, map: 4096, state: 2048, library: 2048, item: 2048 };
   let imageCompressionCallback = null;
   let imageCompressionSource = null;
 
@@ -2339,6 +2341,10 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     imageMaxDimension.value = Math.min(8192, Math.max(512, Number(saved?.maxDimension) || imageCompressionDefaults[kind] || 2048));
     imageQuality.value = Math.min(100, Math.max(60, Number(saved?.quality) || 92));
     imageFormat.value = saved?.format === 'png' ? 'png' : 'auto';
+    imageQuality.disabled = imageFormat.value === 'png';
+    imageQualityHint.textContent = imageQuality.disabled
+      ? 'PNG mantém a imagem sem perda. O controle de qualidade não se aplica.'
+      : 'Usada em imagens opacas convertidas para JPEG. Imagens com transparência são mantidas em PNG sem perda.';
     rememberImageSettings.checked = !!saved;
     imageMaxDimensionValue.textContent = imageMaxDimension.value + ' px';
     imageQualityValue.textContent = imageQuality.value + '%';
@@ -2396,6 +2402,13 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     imageMaxDimensionValue.textContent = Math.min(8192, Math.max(512, Number(imageMaxDimension.value) || 512)) + ' px';
   });
   imageQuality.addEventListener('input', () => { imageQualityValue.textContent = imageQuality.value + '%'; });
+  imageFormat.addEventListener('change', () => {
+    const lossless = imageFormat.value === 'png';
+    imageQuality.disabled = lossless;
+    imageQualityHint.textContent = lossless
+      ? 'PNG mantém a imagem sem perda. O controle de qualidade não se aplica.'
+      : 'Usada em imagens opacas convertidas para JPEG. Imagens com transparência são mantidas em PNG sem perda.';
+  });
   imageCompressionCancel.addEventListener('click', closeImageCompressionModal);
   imageCompressionConfirm.addEventListener('click', async () => {
     if (!imageCompressionCallback || !imageCompressionSource) return;
@@ -4797,8 +4810,19 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
           url = await uploadFileBlob(file, 'maps', file.name);
         } else {
           const raw = await fileToDataURL(file);
-          const resized = await resizeDataURL(raw, 4096, 'image/png', 0.92);
-          url = await uploadFileBlob(dataURLToBlob(resized), 'maps');
+          openImageCompressionModal(raw, 'map', async (blob) => {
+            url = await uploadFileBlob(blob, 'maps');
+            const { data, error } = await sb.from('scenes').insert({ room_id: currentRoomId, name: name, map_url: url }).select().single();
+            if (error) throw error;
+            if (data) {
+              currentSceneId = data.id;
+              await sb.from('rooms').update({ active_scene_id: data.id }).eq('id', currentRoomId);
+              await loadSceneContent(currentSceneId);
+              subscribeRealtimeChannels(currentSceneId);
+            }
+            scenesOverlay.classList.add('hidden');
+          });
+          return;
         }
         const { data, error } = await sb.from('scenes').insert({ room_id: currentRoomId, name: name, map_url: url }).select().single();
         if (error) throw error;
