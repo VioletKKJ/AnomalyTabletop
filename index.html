@@ -409,9 +409,17 @@
   .collabPing:after{content:attr(data-name);position:absolute;left:50%;top:36px;transform:translateX(-50%);padding:3px 7px;border-radius:12px;background:rgba(18,19,26,.94);border:1px solid rgba(255,255,255,.22);color:#fff;font:600 11px system-ui,sans-serif;white-space:nowrap}
   @keyframes collabPingIn{from{transform:scale(.45);opacity:.2}to{transform:scale(1);opacity:1}}@keyframes collabPingOut{to{opacity:0;transform:scale(1.35)}}
 
-  #setupOverlay, #loginOverlay, #createRoomOverlay, #joinRoomOverlay, #cropOverlay, #playersOverlay, #scenesOverlay, #gridOverlay, #lightModal {
+  #setupOverlay, #loginOverlay, #createRoomOverlay, #joinRoomOverlay, #cropOverlay, #imageCompressionOverlay, #playersOverlay, #scenesOverlay, #gridOverlay, #lightModal {
     position: fixed; inset: 0; background: rgba(10, 11, 15, 0.8); backdrop-filter: blur(8px); display: flex;
     align-items: center; justify-content: center; z-index: 100000; padding: 16px; }
+
+  #imageCompressionOverlay { z-index: 100001; }
+  #imageCompressionOverlay .card { width: min(440px, 100%); max-height: 90vh; overflow-y: auto; }
+  #imageCompressionOverlay .compressionField { margin: 12px 0; }
+  #imageCompressionOverlay .compressionField label { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 5px; }
+  #imageCompressionOverlay input[type="range"] { width: 100%; }
+  #imageCompressionOverlay input[type="number"], #imageCompressionOverlay select { width: 100%; }
+  #imageCompressionHint { color: var(--text-dim); font-size: 11px; line-height: 1.45; }
 
   /* Painel de luz flutuante: não cobre o mapa, assim dá pra ver a luz mudando ao vivo */
   #lightModal { inset: auto 0 14px 0; background: none; backdrop-filter: none; pointer-events: none; padding: 0 12px; }
@@ -1169,6 +1177,38 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       <div class="row">
         <button id="btnCropCancel">Cancelar</button>
         <button class="primary" id="btnCropConfirm">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de qualidade e compressão da imagem importada -->
+  <div id="imageCompressionOverlay" class="hidden">
+    <div class="card">
+      <h2>Qualidade da imagem</h2>
+      <p id="imageCompressionDescription">Ajuste a resolução e a compressão antes de enviar.</p>
+      <div class="compressionField">
+        <label for="imageMaxDimension">Resolução máxima <span id="imageMaxDimensionValue">2048 px</span></label>
+        <input id="imageMaxDimension" type="number" min="512" max="8192" step="256" value="2048">
+        <p id="imageCompressionHint">A imagem será reduzida proporcionalmente se ultrapassar esse limite.</p>
+      </div>
+      <div class="compressionField">
+        <label for="imageQuality">Qualidade <span id="imageQualityValue">92%</span></label>
+        <input id="imageQuality" type="range" min="60" max="100" step="1" value="92">
+      </div>
+      <div class="compressionField">
+        <label for="imageFormat">Formato</label>
+        <select id="imageFormat">
+          <option value="auto">Automático (preserva transparência)</option>
+          <option value="png">PNG sem perda</option>
+        </select>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;margin:12px 0;">
+        <input id="rememberImageSettings" type="checkbox">
+        Lembrar estas configurações neste navegador
+      </label>
+      <div class="row">
+        <button id="imageCompressionCancel">Cancelar</button>
+        <button class="primary" id="imageCompressionConfirm">Aplicar e importar</button>
       </div>
     </div>
   </div>
@@ -2271,22 +2311,115 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     });
   }
 
-  function resizeDataURL(dataURL, maxDim, mimeType, quality) {
-    return new Promise((resolve) => {
+  const imageCompressionOverlay = document.getElementById('imageCompressionOverlay');
+  const imageMaxDimension = document.getElementById('imageMaxDimension');
+  const imageMaxDimensionValue = document.getElementById('imageMaxDimensionValue');
+  const imageQuality = document.getElementById('imageQuality');
+  const imageQualityValue = document.getElementById('imageQualityValue');
+  const imageFormat = document.getElementById('imageFormat');
+  const rememberImageSettings = document.getElementById('rememberImageSettings');
+  const imageCompressionConfirm = document.getElementById('imageCompressionConfirm');
+  const imageCompressionCancel = document.getElementById('imageCompressionCancel');
+  const imageCompressionDefaults = { token: 2048, map: 6144, state: 2048, library: 2048, item: 2048 };
+  let imageCompressionCallback = null;
+  let imageCompressionSource = null;
+
+  function readImageCompressionSettings() {
+    try {
+      const value = JSON.parse(localStorage.getItem('tabletop_image_import_settings') || 'null');
+      if (value && typeof value === 'object') return value;
+    } catch (_) {}
+    return null;
+  }
+
+  function openImageCompressionModal(dataURL, kind, callback) {
+    const saved = readImageCompressionSettings();
+    imageCompressionSource = dataURL;
+    imageCompressionCallback = callback;
+    imageMaxDimension.value = Math.min(8192, Math.max(512, Number(saved?.maxDimension) || imageCompressionDefaults[kind] || 2048));
+    imageQuality.value = Math.min(100, Math.max(60, Number(saved?.quality) || 92));
+    imageFormat.value = saved?.format === 'png' ? 'png' : 'auto';
+    rememberImageSettings.checked = !!saved;
+    imageMaxDimensionValue.textContent = imageMaxDimension.value + ' px';
+    imageQualityValue.textContent = imageQuality.value + '%';
+    imageCompressionOverlay.classList.remove('hidden');
+  }
+
+  function closeImageCompressionModal() {
+    imageCompressionOverlay.classList.add('hidden');
+    imageCompressionCallback = null;
+    imageCompressionSource = null;
+    imageCompressionConfirm.disabled = false;
+    imageCompressionConfirm.textContent = 'Aplicar e importar';
+  }
+
+  function compressImageForUpload(dataURL, maxDimension, quality, format) {
+    return new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => {
-        let { width, height } = img;
-        if (width <= maxDim && height <= maxDim) { resolve(dataURL); return; }
-        const ratio = Math.min(maxDim / width, maxDim / height);
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(width * ratio);
-        canvas.height = Math.round(height * ratio);
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL(mimeType, mimeType === 'image/png' ? undefined : (quality || 0.85)));
+        try {
+          const ratio = Math.min(1, maxDimension / Math.max(img.naturalWidth, img.naturalHeight));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.naturalWidth * ratio));
+          canvas.height = Math.max(1, Math.round(img.naturalHeight * ratio));
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (!ctx) throw new Error('Não foi possível preparar a imagem.');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          let hasTransparency = false;
+          if (format === 'auto') {
+            try {
+              const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+              for (let i = 3; i < pixels.length; i += 4) {
+                if (pixels[i] < 255) { hasTransparency = true; break; }
+              }
+            } catch (_) { hasTransparency = true; }
+          }
+          const mime = format === 'png' || hasTransparency ? 'image/png' : 'image/jpeg';
+          if (mime === 'image/jpeg') {
+            ctx.globalCompositeOperation = 'destination-over';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.globalCompositeOperation = 'source-over';
+          }
+          canvas.toBlob((blob) => {
+            if (blob) resolve(blob);
+            else reject(new Error('O navegador não conseguiu comprimir esta imagem.'));
+          }, mime, quality / 100);
+        } catch (err) { reject(err); }
       };
+      img.onerror = () => reject(new Error('Não foi possível ler a imagem selecionada.'));
       img.src = dataURL;
     });
   }
+
+  imageMaxDimension.addEventListener('input', () => {
+    imageMaxDimensionValue.textContent = Math.min(8192, Math.max(512, Number(imageMaxDimension.value) || 512)) + ' px';
+  });
+  imageQuality.addEventListener('input', () => { imageQualityValue.textContent = imageQuality.value + '%'; });
+  imageCompressionCancel.addEventListener('click', closeImageCompressionModal);
+  imageCompressionConfirm.addEventListener('click', async () => {
+    if (!imageCompressionCallback || !imageCompressionSource) return;
+    const maxDimension = Math.min(8192, Math.max(512, Math.round(Number(imageMaxDimension.value) || 2048)));
+    const quality = Math.min(100, Math.max(60, Number(imageQuality.value) || 92));
+    const format = imageFormat.value === 'png' ? 'png' : 'auto';
+    imageCompressionConfirm.disabled = true;
+    imageCompressionConfirm.textContent = 'Preparando imagem...';
+    try {
+      const blob = await compressImageForUpload(imageCompressionSource, maxDimension, quality, format);
+      if (rememberImageSettings.checked) {
+        localStorage.setItem('tabletop_image_import_settings', JSON.stringify({ maxDimension, quality, format }));
+      } else {
+        localStorage.removeItem('tabletop_image_import_settings');
+      }
+      const callback = imageCompressionCallback;
+      closeImageCompressionModal();
+      await callback(blob);
+    } catch (err) {
+      alert('Erro ao preparar imagem: ' + err.message);
+      imageCompressionConfirm.disabled = false;
+      imageCompressionConfirm.textContent = 'Aplicar e importar';
+    }
+  });
 
   function dataURLToBlob(dataURL) {
     const [header, b64] = dataURL.split(',');
@@ -4508,10 +4641,11 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         await sb.rpc('add_token_state', { p_user_id: currentUserId, p_token_id: tokenId, p_url: url });
       } else {
         const rawDataUrl = await fileToDataURL(file);
-        openCropModal(rawDataUrl, async (croppedDataURL) => {
-          const small = await resizeDataURL(croppedDataURL, 1024, 'image/png', 0.95);
-          const url = await uploadFileBlob(dataURLToBlob(small), 'tokens');
-          await sb.rpc('add_token_state', { p_user_id: currentUserId, p_token_id: tokenId, p_url: url });
+        openCropModal(rawDataUrl, (croppedDataURL) => {
+          openImageCompressionModal(croppedDataURL, 'state', async (blob) => {
+            const url = await uploadFileBlob(blob, 'tokens');
+            await sb.rpc('add_token_state', { p_user_id: currentUserId, p_token_id: tokenId, p_url: url });
+          });
         });
       }
     } catch (err) { alert(err.message); }
@@ -4532,15 +4666,16 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         if (data && data.length) upsertMapPieceEl(data[0]);
       } else {
         const rawDataUrl = await fileToDataURL(file);
-        openCropModal(rawDataUrl, async (croppedDataURL) => {
-          const small = await resizeDataURL(croppedDataURL, 2048, 'image/png', 0.95);
-          const url = await uploadFileBlob(dataURLToBlob(small), 'map_pieces');
-          const newZ = topLayerZ(mapPieceData);
-          const { data, error } = await sb.from('map_elements').insert({
-            scene_id: currentSceneId, src_url: url, x: 40, y: 40, size: 512, z: newZ, rotation: 0, flip_x: false
-          }).select();
-          if (error) throw error;
-          if (data && data.length) upsertMapPieceEl(data[0]);
+        openCropModal(rawDataUrl, (croppedDataURL) => {
+          openImageCompressionModal(croppedDataURL, 'map', async (blob) => {
+            const url = await uploadFileBlob(blob, 'map_pieces');
+            const newZ = topLayerZ(mapPieceData);
+            const { data, error } = await sb.from('map_elements').insert({
+              scene_id: currentSceneId, src_url: url, x: 40, y: 40, size: 512, z: newZ, rotation: 0, flip_x: false
+            }).select();
+            if (error) throw error;
+            if (data && data.length) upsertMapPieceEl(data[0]);
+          });
         });
       }
     } catch (err) { alert('Erro ao adicionar peça de mapa: ' + err.message); }
@@ -4556,12 +4691,11 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         await createTokenFromUrl(url);
       } else {
         const rawDataUrl = await fileToDataURL(file);
-        openCropModal(rawDataUrl, async (croppedDataURL) => {
-          try {
-            const small = await resizeDataURL(croppedDataURL, 1024, 'image/png', 0.95);
-            const url = await uploadFileBlob(dataURLToBlob(small), 'tokens');
+        openCropModal(rawDataUrl, (croppedDataURL) => {
+          openImageCompressionModal(croppedDataURL, 'token', async (blob) => {
+            const url = await uploadFileBlob(blob, 'tokens');
             await createTokenFromUrl(url);
-          } catch (err) { alert('Erro ao carregar token: ' + err.message); }
+          });
         });
       }
     } catch (err) { alert('Erro ao carregar token: ' + err.message); }
@@ -5993,11 +6127,10 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         await addItem(await uploadFileBlob(file, 'tokens', file.name));
       } else {
         const rawDataUrl = await fileToDataURL(file);
-        openCropModal(rawDataUrl, async (croppedDataURL) => {
-          try {
-            const small = await resizeDataURL(croppedDataURL, 1024, 'image/png', 0.95);
-            await addItem(await uploadFileBlob(dataURLToBlob(small), 'tokens'));
-          } catch (err) { alert('Erro ao criar token: ' + err.message); }
+        openCropModal(rawDataUrl, (croppedDataURL) => {
+          openImageCompressionModal(croppedDataURL, 'library', async (blob) => {
+            await addItem(await uploadFileBlob(blob, 'tokens'));
+          });
         });
       }
     } catch (err) { alert('Erro ao criar token: ' + err.message); }
@@ -7010,8 +7143,22 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     fi.addEventListener('change',()=>{const file=fi.files[0];fi.value='';if(!file||!editing)return;if(!file.type.startsWith('image/')){ee.textContent='Escolha um arquivo de imagem.';return;}if(file.size>15*1024*1024){ee.textContent='Imagem grande demais (máximo 15 MB).';return;}ee.textContent='';editing.file=file;if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=URL.createObjectURL(file);setPreview(objectUrl);});
     cancel.addEventListener('click',closeEdit);
     save.addEventListener('click',async()=>{if(!editing||save.disabled)return;const name=ni.value.trim();if(!name){ee.textContent='Dê um nome ao item.';return;}if(!editing.file&&!editing.url){ee.textContent='Escolha uma imagem.';return;}save.disabled=true;save.textContent='Salvando...';ee.textContent='';
-      try{let url=editing.url;if(editing.file){const raw=await fileToDataURL(editing.file),small=await resizeDataURL(raw,1024,'image/png',.95);url=await uploadFileBlob(dataURLToBlob(small),'items');}await rpc('items_save',{p_room_id:room,p_item_id:editing.id,p_name:name,p_description:di.value,p_image_url:url});closeEdit();await refresh();notify();}
-      catch(e){ee.textContent=errorText(e);}finally{save.disabled=false;save.textContent='Salvar';}});
+      try{
+        let url=editing.url;
+        if(editing.file){
+          const raw=await fileToDataURL(editing.file);
+          save.disabled=false;save.textContent='Salvar';
+          openImageCompressionModal(raw,'item',async(blob)=>{
+            save.disabled=true;save.textContent='Salvando...';
+            try{url=await uploadFileBlob(blob,'items');await rpc('items_save',{p_room_id:room,p_item_id:editing.id,p_name:name,p_description:di.value,p_image_url:url});closeEdit();await refresh();notify();}
+            catch(e){ee.textContent=errorText(e);}
+            finally{save.disabled=false;save.textContent='Salvar';}
+          });
+          return;
+        }
+        await rpc('items_save',{p_room_id:room,p_item_id:editing.id,p_name:name,p_description:di.value,p_image_url:url});closeEdit();await refresh();notify();
+      }
+      catch(e){ee.textContent=errorText(e);}finally{if(!imageCompressionCallback){save.disabled=false;save.textContent='Salvar';}}});
     function closeShare(){so.classList.add('hidden');sharing=null;}
     async function openShare(it){if(!master())return;sharing=it;try{await getMembers();}catch(e){showLibToast(errorText(e));return;}ss.innerHTML='';const all=document.createElement('option');all.value='';all.textContent='Todos os jogadores';ss.appendChild(all);members.filter(m=>m.role!=='mestre'&&m.user_id!==currentUserId).forEach(m=>{const o=document.createElement('option');o.value=m.user_id;o.textContent=m.profiles?.display_name||'Jogador';ss.appendChild(o);});ss.value=it.is_shared&&it.target_user_id?it.target_user_id:'';sn.textContent=it.name;se.textContent='';sok.disabled=false;so.classList.remove('hidden');}
     sc.addEventListener('click',closeShare);sok.addEventListener('click',async()=>{if(!sharing||sok.disabled)return;sok.disabled=true;try{await rpc('items_share',{p_item_id:sharing.id,p_shared:true,p_target:ss.value||null});closeShare();await refresh();notify();showLibToast('Item enviado');}catch(e){se.textContent=errorText(e);sok.disabled=false;}});
