@@ -7335,7 +7335,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     const hide=()=>preview.classList.add('hidden');
     close.addEventListener('click',hide);
     preview.addEventListener('click',e=>{if(e.target===preview)hide();});
-    preview.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!preview.classList.contains('hidden'))hide();});
     preview.append(image,close);
     document.body.appendChild(preview);
     return preview;
