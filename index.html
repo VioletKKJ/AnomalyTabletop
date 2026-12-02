@@ -4243,7 +4243,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       if (type === 'token' && group.length === 1) libDragHover(e.clientX, e.clientY);
 
       const now = Date.now();
-      if (now - lastSent > 100) {
+      if (now - lastSent > (type === 'token' ? 150 : 100)) {
         lastSent = now;
         group.forEach(item => {
           const itemX = item.x + dx, itemY = item.y + dy;
