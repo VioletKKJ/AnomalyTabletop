@@ -4311,7 +4311,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       if (type === 'token') scheduleAttachedLightRefresh();
 
       const now = Date.now();
-      if (now - lastSent > 100) {
+      if (now - lastSent > 200) {
         lastSent = now;
         if (type === 'token') {
           sb.rpc('resize_token', { p_user_id: currentUserId, p_token_id: itemId, p_size: newSize }).then(({ error }) => { if (error) console.error(error); });
@@ -4367,7 +4367,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       el.style.transform = `rotate(${deg}deg) scaleX(${item ? (item.flip_x ? -1 : 1) : 1})`;
 
       const now = Date.now();
-      if (now - lastSent > 100) {
+      if (now - lastSent > 150) {
         lastSent = now;
         if (type === 'token') {
           sb.rpc('rotate_token', { p_user_id: currentUserId, p_token_id: itemId, p_rotation: deg }).then(({ error }) => { if (error) console.error(error); });
