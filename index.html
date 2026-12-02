@@ -2325,6 +2325,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   const imageCompressionDefaults = { token: 2048, map: 4096, state: 2048, library: 2048, item: 2048 };
   let imageCompressionCallback = null;
   let imageCompressionSource = null;
+  let imageCompressionKind = null;
 
   function readImageCompressionSettings() {
     try {
@@ -2335,9 +2336,10 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   }
 
   function openImageCompressionModal(dataURL, kind, callback) {
-    const saved = readImageCompressionSettings();
+    const saved = readImageCompressionSettings()?.[kind] || null;
     imageCompressionSource = dataURL;
     imageCompressionCallback = callback;
+    imageCompressionKind = kind;
     imageMaxDimension.value = Math.min(8192, Math.max(512, Number(saved?.maxDimension) || imageCompressionDefaults[kind] || 2048));
     imageQuality.value = Math.min(100, Math.max(60, Number(saved?.quality) || 92));
     imageFormat.value = saved?.format === 'png' ? 'png' : 'auto';
@@ -2355,6 +2357,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     imageCompressionOverlay.classList.add('hidden');
     imageCompressionCallback = null;
     imageCompressionSource = null;
+    imageCompressionKind = null;
     imageCompressionConfirm.disabled = false;
     imageCompressionConfirm.textContent = 'Aplicar e importar';
   }
@@ -2374,7 +2377,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
           let hasTransparency = false;
           if (format === 'auto') {
             try {
-              const sampleScale = Math.min(1, 512 / Math.max(canvas.width, canvas.height));
+              const sampleScale = Math.min(1, 1024 / Math.max(canvas.width, canvas.height));
               const sample = document.createElement('canvas');
               sample.width = Math.max(1, Math.round(canvas.width * sampleScale));
               sample.height = Math.max(1, Math.round(canvas.height * sampleScale));
@@ -2426,11 +2429,14 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     try {
       const blob = await compressImageForUpload(imageCompressionSource, maxDimension, quality, format);
       try {
-        if (rememberImageSettings.checked) {
-          localStorage.setItem('tabletop_image_import_settings', JSON.stringify({ maxDimension, quality, format }));
-        } else {
-          localStorage.removeItem('tabletop_image_import_settings');
+        const allSettings = readImageCompressionSettings() || {};
+        if (rememberImageSettings.checked && imageCompressionKind) {
+          allSettings[imageCompressionKind] = { maxDimension, quality, format };
+        } else if (imageCompressionKind) {
+          delete allSettings[imageCompressionKind];
         }
+        if (Object.keys(allSettings).length) localStorage.setItem('tabletop_image_import_settings', JSON.stringify(allSettings));
+        else localStorage.removeItem('tabletop_image_import_settings');
       } catch (_) {}
       const callback = imageCompressionCallback;
       closeImageCompressionModal();
