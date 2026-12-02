@@ -4774,7 +4774,13 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     (members || []).forEach((m) => {
       const row = document.createElement('div'); row.className = 'playerRow';
       const isMe = m.user_id === currentUserId;
-      row.innerHTML = `<span class="name">${m.profiles?.display_name || 'Usuário'}${isMe ? ' (você)' : ''}</span><span class="roleTag">${m.role === 'mestre' ? 'mestre' : 'jogador'}</span>`;
+      const playerName = document.createElement('span');
+      playerName.className = 'name';
+      playerName.textContent = (m.profiles?.display_name || 'Usuário') + (isMe ? ' (você)' : '');
+      const playerRole = document.createElement('span');
+      playerRole.className = 'roleTag';
+      playerRole.textContent = m.role === 'mestre' ? 'mestre' : 'jogador';
+      row.append(playerName, playerRole);
       if (currentRole === 'mestre' && !isMe) {
         const btn = document.createElement('button');
         btn.textContent = m.role === 'mestre' ? 'Tornar jogador' : 'Tornar mestre';
