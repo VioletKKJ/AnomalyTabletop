@@ -7315,8 +7315,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   function getRoomStorageImageType(file) {
     const mime=String(file.contentType||'').toLowerCase();
     const name=String(file.name||file.path||'').toLowerCase();
-    if(/^image\\/(png|jpeg|jpg|webp|gif|avif|bmp)$/.test(mime))return mime;
-    if(/\\.(png|jpe?g|webp|gif|avif|bmp)$/.test(name))return 'image/unknown';
+    if(/^image[/](png|jpeg|jpg|webp|gif|avif|bmp)$/.test(mime))return mime;
+    if(/[.](png|jpe?g|webp|gif|avif|bmp)$/.test(name))return 'image/unknown';
     return '';
   }
 
