@@ -6970,7 +6970,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     const ni=$('itemNameInp'),di=$('itemDescInp'),fi=$('itemFileInp'),prev=$('itemPreview'),ee=$('itemEditError'),save=$('itemSaveBtn'),cancel=$('itemCancelBtn'),et=$('itemEditTitle'),ss=$('itemShareSel'),sn=$('itemShareName'),sok=$('itemShareOk'),sc=$('itemShareCancel'),se=$('itemShareError');
     const V={root:$('itemViewer'),stage:$('ivStage'),scene:$('ivScene'),obj:$('ivObject'),shadow:$('ivShadow'),title:$('ivTitle'),info:$('ivInfo'),desc:$('ivDesc'),mirror:$('ivMirror')};
     const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),master=()=>currentRole==='mestre',prefix='anomaly_items_seen_',PITCH=70,ZMIN=.5,ZMAX=4,REST={rx:-6,ry:12};
-    let room=null,items=[],members=[],seen={},loaded=false,ch=null,poll=null,seq=0,editing=null,objectUrl=null,sharing=null;
+    let room=null,items=[],members=[],membersFetchedAt=0,seen={},loaded=false,ch=null,poll=null,seq=0,editing=null,objectUrl=null,sharing=null;
     const safe=u=>{u=String(u||'');return u.startsWith('http://')?'https://'+u.slice(7):u;},cssUrl=u=>safe(u).replaceAll('"','%22').replaceAll('(','%28').replaceAll(')','%29');
     const rpc=async(n,a)=>{const {data,error}=await sb.rpc(n,Object.assign({p_user_id:currentUserId},a));if(error)throw error;return data;};
     const errorText=e=>/items_(list|save|share|delete)|schema cache|could not find the function|does not exist/i.test(String(e?.message||e))?'Sistema de itens não instalado. Verifique SQL/shared_items.sql.':String(e?.message||e||'Erro desconhecido');
@@ -6980,7 +6980,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     const isNew=it=>!master()&&seen[it.id]!==it.shared_at;
     function badgeUpdate(){const n=master()?0:items.filter(isNew).length;badge.textContent=n>99?'99+':n;badge.classList.toggle('hidden',!n);}
     function markSeen(it){if(master()||seen[it.id]===it.shared_at)return;seen[it.id]=it.shared_at;saveSeen();badgeUpdate();render();}
-    async function getMembers(){const {data,error}=await sb.from('room_members').select('user_id,role,profiles(display_name)').eq('room_id',currentRoomId);if(error)throw error;members=data||[];}
+    async function getMembers(){if(membersFetchedAt&&Date.now()-membersFetchedAt<30000)return members;const {data,error}=await sb.from('room_members').select('user_id,role,profiles(display_name)').eq('room_id',currentRoomId);if(error)throw error;members=data||[];membersFetchedAt=Date.now();return members;}
     async function refresh(){
       if(!room||!sb||projectorMode)return;const id=++seq;
       try{const data=await rpc('items_list',{p_room_id:room});if(id!==seq||!room)return;const next=Array.isArray(data)?data:[],old=new Map(items.map(x=>[x.id,x.shared_at]));items=next;
@@ -7042,8 +7042,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     function onMirror(p){if(!projectorMode||!p||typeof p!=='object')return;if(p.kind==='close'){closeViewer();return;}if(p.kind==='open'){const x=p.item;if(!x||typeof x.image_url!=='string'||!(x.image_url.startsWith('http://')||x.image_url.startsWith('https://')))return;const it={id:String(x.id||''),name:String(x.name||'').slice(0,60),description:String(x.description||'').slice(0,1500),image_url:x.image_url};if(!(opened&&remote&&item?.id===it.id))openViewer(it,true);}if(!opened||!remote)return;const num=(v,d)=>Number.isFinite(+v)?+v:d,w=V.stage.clientWidth||innerWidth,h=V.stage.clientHeight||innerHeight;st.rxT=clamp(num(p.rx,0),-PITCH-5,PITCH+5);st.ryT=num(p.ry,0);st.zt=clamp(num(p.zoom,1),ZMIN,ZMAX);st.pxt=num(p.px,0)*w;st.pyt=num(p.py,0)*h;}
     document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!eo.classList.contains('hidden'))closeEdit();else if(!so.classList.contains('hidden'))closeShare();else if(opened&&!remote)closeViewer();});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&room)refresh();});
-    function setup(id){if(ch){sb.removeChannel(ch);ch=null;}clearRealtimeChannelState('items');clearInterval(poll);poll=null;if(projectorMode)return;room=id;loaded=false;seen=loadSeen();ch=sb.channel('items-'+id,{config:{broadcast:{self:false}}}).on('broadcast',{event:'changed'},refresh).subscribe(status=>updateRealtimeChannelState('items',status));poll=setInterval(()=>{if(document.visibilityState==='visible')refresh();},30000);refresh();}
-    function teardown(){if(ch){sb.removeChannel(ch);ch=null;}clearRealtimeChannelState('items');clearInterval(poll);poll=null;closeViewer();closePanel();closeEdit();closeShare();room=null;items=[];members=[];loaded=false;seq++;list.innerHTML='';badge.classList.add('hidden');}
+    function setup(id){if(ch){sb.removeChannel(ch);ch=null;}clearRealtimeChannelState('items');clearInterval(poll);poll=null;if(projectorMode)return;room=id;loaded=false;members=[];membersFetchedAt=0;seen=loadSeen();ch=sb.channel('items-'+id,{config:{broadcast:{self:false}}}).on('broadcast',{event:'changed'},refresh).subscribe(status=>updateRealtimeChannelState('items',status));poll=setInterval(()=>{if(document.visibilityState==='visible')refresh();},60000);refresh();}
+    function teardown(){if(ch){sb.removeChannel(ch);ch=null;}clearRealtimeChannelState('items');clearInterval(poll);poll=null;closeViewer();closePanel();closeEdit();closeShare();room=null;items=[];members=[];membersFetchedAt=0;loaded=false;seq++;list.innerHTML='';badge.classList.add('hidden');}
     return{setup,teardown,refresh,onMirror,resyncMirror};
   })();
 
