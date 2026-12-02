@@ -2374,7 +2374,13 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
           let hasTransparency = false;
           if (format === 'auto') {
             try {
-              const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+              const sampleScale = Math.min(1, 512 / Math.max(canvas.width, canvas.height));
+              const sample = document.createElement('canvas');
+              sample.width = Math.max(1, Math.round(canvas.width * sampleScale));
+              sample.height = Math.max(1, Math.round(canvas.height * sampleScale));
+              const sampleCtx = sample.getContext('2d', { willReadFrequently: true });
+              sampleCtx.drawImage(canvas, 0, 0, sample.width, sample.height);
+              const pixels = sampleCtx.getImageData(0, 0, sample.width, sample.height).data;
               for (let i = 3; i < pixels.length; i += 4) {
                 if (pixels[i] < 255) { hasTransparency = true; break; }
               }
@@ -2419,11 +2425,13 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     imageCompressionConfirm.textContent = 'Preparando imagem...';
     try {
       const blob = await compressImageForUpload(imageCompressionSource, maxDimension, quality, format);
-      if (rememberImageSettings.checked) {
-        localStorage.setItem('tabletop_image_import_settings', JSON.stringify({ maxDimension, quality, format }));
-      } else {
-        localStorage.removeItem('tabletop_image_import_settings');
-      }
+      try {
+        if (rememberImageSettings.checked) {
+          localStorage.setItem('tabletop_image_import_settings', JSON.stringify({ maxDimension, quality, format }));
+        } else {
+          localStorage.removeItem('tabletop_image_import_settings');
+        }
+      } catch (_) {}
       const callback = imageCompressionCallback;
       closeImageCompressionModal();
       await callback(blob);
