@@ -2448,20 +2448,29 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     }
   });
 
-  function dataURLToBlob(dataURL) {
-    const [header, b64] = dataURL.split(',');
-    const mime = header.match(/:(.*?);/)[1];
-    const bin = atob(b64);
-    const arr = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-    return new Blob([arr], { type: mime });
-  }
-
-  function isAnimatedOrVideoFile(file) {
+  async function isAnimatedOrVideoFile(file) {
     const t = (file.type || '').toLowerCase();
     const n = (file.name || '').toLowerCase();
-    return t.includes('webm') || t.includes('mp4') || t.includes('gif') || t.includes('webp') ||
-           n.endsWith('.webm') || n.endsWith('.mp4') || n.endsWith('.gif') || n.endsWith('.webp');
+    if (t.includes('webm') || t.includes('mp4') || t.includes('gif') ||
+        n.endsWith('.webm') || n.endsWith('.mp4') || n.endsWith('.gif')) return true;
+    if (t.includes('webp') || n.endsWith('.webp')) {
+      try {
+        const bytes = new DataView(await file.arrayBuffer());
+        if (bytes.byteLength < 16) return true;
+        const readTag = (offset) => String.fromCharCode(bytes.getUint8(offset), bytes.getUint8(offset + 1), bytes.getUint8(offset + 2), bytes.getUint8(offset + 3));
+        if (readTag(0) !== 'RIFF' || readTag(8) !== 'WEBP') return true;
+        let offset = 12;
+        while (offset + 8 <= bytes.byteLength) {
+          const tag = readTag(offset);
+          const size = bytes.getUint32(offset + 4, true);
+          if (tag === 'ANIM' || tag === 'ANMF') return true;
+          if (tag === 'VP8X' && size >= 1 && offset + 8 < bytes.byteLength && (bytes.getUint8(offset + 8) & 0x02)) return true;
+          offset += 8 + size + (size % 2);
+        }
+        return false;
+      } catch (_) { return true; }
+    }
+    return false;
   }
 
   function isVideoUrl(url) {
@@ -4663,7 +4672,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     stateInput.value = ''; closeContextMenu();
     if (!file || !tokenId) return;
     try {
-      if (isAnimatedOrVideoFile(file)) {
+      if (await isAnimatedOrVideoFile(file)) {
         const url = await uploadFileBlob(file, 'tokens', file.name);
         await sb.rpc('add_token_state', { p_user_id: currentUserId, p_token_id: tokenId, p_url: url });
       } else {
@@ -4683,7 +4692,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     if (!file) return;
     if (!currentSceneId) { alert('Nenhuma cena ativa selecionada.'); return; }
     try {
-      if (isAnimatedOrVideoFile(file)) {
+      if (await isAnimatedOrVideoFile(file)) {
         const url = await uploadFileBlob(file, 'map_pieces', file.name);
         const newZ = topLayerZ(mapPieceData);
         const { data, error } = await sb.from('map_elements').insert({
@@ -4713,7 +4722,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     if (!file) return;
     if (!currentSceneId) { alert('Nenhuma cena ativa selecionada.'); return; }
     try {
-      if (isAnimatedOrVideoFile(file)) {
+      if (await isAnimatedOrVideoFile(file)) {
         const url = await uploadFileBlob(file, 'tokens', file.name);
         await createTokenFromUrl(url);
       } else {
@@ -4820,7 +4829,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       if (!file) return;
       try {
         let url = '';
-        if (isAnimatedOrVideoFile(file)) {
+        if (await isAnimatedOrVideoFile(file)) {
           url = await uploadFileBlob(file, 'maps', file.name);
         } else {
           const raw = await fileToDataURL(file);
@@ -6161,7 +6170,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       if (r.ok && r.data) { libItems.set(r.data.id, r.data); libSearch.value = ''; renderLibrary(); showLibToast('Token criado na biblioteca'); }
     };
     try {
-      if (isAnimatedOrVideoFile(file)) {
+      if (await isAnimatedOrVideoFile(file)) {
         await addItem(await uploadFileBlob(file, 'tokens', file.name));
       } else {
         const rawDataUrl = await fileToDataURL(file);
