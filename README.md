@@ -45,6 +45,21 @@ O frontend é uma página estática (\`index.html\`) hospedada pelo GitHub Pages
 - Visualizador 2.5D para examinar imagens com rotação, inclinação, zoom, perspectiva, sombra e brilho.
 - Espelhamento da inspeção de itens no modo projetor.
 
+### Mídia e colaboração
+- Painel de mídia para compartilhar áudio e vídeo, incluindo conteúdo do YouTube e Google Drive.
+- Playlists de música compartilhadas, com controle de volume individual para cada participante.
+- Controles de reprodução, como loop e barra de progresso.
+- Vídeos enviados como arquivos são reproduzidos localmente em cada navegador; a reprodução desses arquivos não é sincronizada continuamente entre os participantes.
+- Identificação temporária de quem está manipulando um elemento da mesa.
+- Pings temporários no tabuleiro para destacar uma localização aos demais participantes.
+
+### Preferências pessoais
+- Cor principal da interface personalizável por participante.
+- Sensibilidade do zoom configurável.
+- Opção para reduzir animações da interface.
+- Restauração das preferências visuais e técnicas aos valores padrão.
+- As preferências são armazenadas localmente no navegador e não alteram a configuração dos outros participantes.
+
 ## Tecnologias e arquitetura
 
 - **Frontend:** HTML, CSS e JavaScript em uma página única (\`index.html\`).
