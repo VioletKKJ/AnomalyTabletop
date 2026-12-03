@@ -1027,6 +1027,59 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     scroll-behavior: auto !important;
   }
 
+  /* ===== Modo isométrico: Props ===== */
+  #tokensLayer > .isoProp { position: absolute; pointer-events: none; user-select: none; -webkit-user-drag: none; touch-action: none; transform-origin: center; transition: opacity .25s ease; }
+  #tokensLayer > .isoProp .pieceContent { position: absolute; inset: 0; pointer-events: none; }
+  #tokensLayer > .isoProp.iso-hidden { display: none; }
+  body.iso-props-tool #tokensLayer > .isoProp { pointer-events: auto; cursor: grab; }
+  body.iso-props-tool #tokensLayer > .isoProp.iso-locked, body.iso-props-tool #tokensLayer > .isoProp.iso-hidden { pointer-events: none; }
+  body.iso-props-tool #tokensLayer > .isoProp.iso-hidden { display: block; opacity: .22 !important; outline: 1px dashed #ffc107; }
+  body.iso-props-tool #tokensLayer > .token { pointer-events: none; }
+  .isoProp .isoAnchorLine { position: absolute; left: calc(-6px * var(--inv-zoom, 1)); right: calc(-6px * var(--inv-zoom, 1)); height: 0; border-top: calc(1.5px * var(--inv-zoom, 1)) dashed #ffc107; display: none; pointer-events: none; }
+  .isoProp .isoAnchor { position: absolute; left: 50%; width: calc(20px * var(--inv-zoom, 1)); height: calc(20px * var(--inv-zoom, 1)); transform: translate(-50%, -50%);
+    border-radius: 50%; background: #ffc107; border: calc(2px * var(--inv-zoom, 1)) solid #fff; box-shadow: 0 0 8px rgba(255, 193, 7, .8); cursor: ns-resize; touch-action: none; display: none; }
+  .isoProp .isoOv { position: absolute; border: calc(1.5px * var(--inv-zoom, 1)) dashed #00e5ff; background: rgba(0, 229, 255, .08); pointer-events: none; display: none; }
+  .isoProp .isoOvH { position: absolute; width: calc(18px * var(--inv-zoom, 1)); height: calc(18px * var(--inv-zoom, 1)); transform: translate(-50%, -50%); border-radius: 4px;
+    background: #00e5ff; border: calc(2px * var(--inv-zoom, 1)) solid #fff; cursor: nwse-resize; touch-action: none; display: none; }
+  .isoProp.selected .isoAnchor, .isoProp.selected .isoAnchorLine { display: block; }
+  .isoProp.selected.iso-fx .isoOv, .isoProp.selected.iso-fx .isoOvH { display: block; }
+  body.jogador .token.isoCovered { visibility: hidden !important; pointer-events: none !important; }
+  body:not(.jogador) .token.isoCovered .pieceContent { opacity: calc(var(--tok-op, 1) * .35); }
+  .token .isoFeetMark { position: absolute; left: 50%; width: calc(14px * var(--inv-zoom, 1)); height: calc(14px * var(--inv-zoom, 1)); transform: translate(-50%, -50%);
+    border-radius: 50%; background: #ffc107; border: calc(2px * var(--inv-zoom, 1)) solid #fff; box-shadow: 0 0 8px rgba(255, 193, 7, .9); pointer-events: none; z-index: 4; }
+  #isoPanel { position: fixed; right: 72px; top: 70px; width: 310px; max-height: calc(100vh - 90px); overflow-y: auto; z-index: 60003; padding: 12px 14px; touch-action: pan-y;
+    background: rgba(26, 28, 36, .96); border: 1px solid var(--panel-border); border-radius: 14px; backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgba(0, 0, 0, .55); }
+  #isoPanel .isoHead { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  #isoPanel .isoHead strong { flex: 1; font-size: 14px; }
+  #isoPanel .isoHead button, #isoPanel .isoHead label.btn { min-height: 30px; padding: 4px 9px; }
+  #isoPanel .isoNote { margin: 2px 0 8px; font-size: 11px; line-height: 1.45; color: var(--text-dim); }
+  #isoList { display: flex; flex-direction: column; gap: 5px; max-height: 170px; overflow-y: auto; margin-bottom: 8px; touch-action: pan-y; }
+  .isoRow { display: flex; align-items: center; gap: 7px; padding: 5px 6px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, .07); background: rgba(255, 255, 255, .03); cursor: pointer; }
+  .isoRow.sel { border-color: rgba(157, 78, 223, .75); background: rgba(157, 78, 223, .18); }
+  .isoRow.off { opacity: .55; }
+  .isoRow .isoThumb { width: 30px; height: 30px; flex: none; border-radius: 6px; background: #0d0e12 center / contain no-repeat; border: 1px solid var(--panel-border); }
+  .isoRow .isoName { flex: 1; min-width: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .isoRow .isoDepth { font-size: 10px; color: var(--text-dim); }
+  .isoRow button { min-height: 26px; width: 28px; padding: 0; justify-content: center; background: transparent; }
+  .isoRow button.on { color: #ffc107; }
+  .isoEmpty { text-align: center; color: var(--text-dim); font-size: 12px; line-height: 1.5; padding: 14px 6px; }
+  #isoPanel label.ipLabel { display: flex; justify-content: space-between; margin: 10px 0 4px; font-size: 11px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: .5px; }
+  #isoPanel input[type=text], #isoPanel input[type=number], #isoPanel select { width: 100%; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--panel-border); background: var(--bg); color: var(--text); font-size: 12px; -webkit-user-select: text; user-select: text; }
+  #isoPanel input:focus, #isoPanel select:focus { outline: none; border-color: var(--accent); }
+  #isoPanel input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
+  #isoPanel input[type=number].ipNum { width: 70px; flex: none; }
+  #isoPanel .ipRow { display: flex; align-items: center; gap: 8px; }
+  #isoPanel .ipRow button { min-height: 30px; padding: 4px 9px; }
+  #isoPanel .ipCheck { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--text); }
+  #isoPanel .ipSep, #tokenPropsPanel .ipSep { margin: 14px 0 6px; padding-top: 10px; border-top: 1px solid var(--panel-border); font-size: 10px; font-weight: 700; letter-spacing: .9px; text-transform: uppercase; color: var(--text-dim); }
+  #isoPanel .ipActions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--panel-border); }
+  #isoPanel .ipActions button, #isoPanel #ipOvReset { justify-content: center; }
+  #isoPanel #ipOvReset { width: 100%; margin-top: 8px; }
+  @media (max-width: 700px) { #isoPanel { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 55vh; } }
+  #isoLibOverlay { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10, 11, 15, .8); backdrop-filter: blur(8px); }
+  #isoLibGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; max-height: 50vh; overflow-y: auto; touch-action: pan-y; }
+  #isoLibGrid .libCard { cursor: pointer; }
+  body.projetor #isoPanel, body.projetor #isoLibOverlay, body.projetor #toolPropsBtn { display: none !important; }
 </style>
 </head>
 <body>
@@ -1369,6 +1422,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
           <div class="ddLabel mestre-only">Cena</div>
           <button id="scenesBtn" class="mestre-only" type="button">Cenas</button>
           <button id="gridBtn" class="mestre-only" type="button" title="Configurar grid">Grid</button>
+          <button id="isoModeBtn" class="mestre-only" type="button" title="Liga o modo isométrico nesta cena: Props com profundidade e ordenação automática com os tokens">Modo isométrico: OFF</button>
           <button id="dynFogBtn" class="mestre-only" type="button" title="Cada jogador só vê o que os tokens dele enxergam (paredes bloqueiam)">Fog dinâmico: OFF</button>
           <div class="ddLabel mestre-only">Câmera</div>
           <button id="camPullBtn" class="mestre-only" type="button" title="Centraliza a câmera de todos os jogadores na sua">Puxar jogadores</button>
@@ -1454,6 +1508,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     <button class="toolBtn editorToolBtn mestre-only" id="toolFogBtn" title="Editar Névoa" aria-label="Editar Névoa"><svg class="uiIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a4 4 0 0 1 7-2 5 5 0 0 1 9 3 3.5 3.5 0 0 1-1 6.9H6A4 4 0 0 1 4 9Z"/><path d="M7 20h10"/></svg></button>
     <button class="toolBtn editorToolBtn mestre-only" id="toolWallsBtn" title="Editar Paredes e Portas" aria-label="Editar Paredes e Portas"><svg class="uiIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4h16v16H4Z"/><path d="M4 12h16M12 4v8M8 12v8M16 12v8"/></svg></button>
     <button class="toolBtn editorToolBtn mestre-only" id="toolLightsBtn" title="Editar Iluminação" aria-label="Editar Iluminação"><svg class="uiIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4M8.5 14.5A7 7 0 1 1 15.5 14.5c-.9.8-1.5 1.7-1.5 2.5h-4c0-.8-.6-1.7-1.5-2.5Z"/><path d="M12 2v2M3.5 5.5 5 7M20.5 5.5 19 7"/></svg></button>
+    <button class="toolBtn mestre-only hidden" id="toolPropsBtn" type="button" title="Props (modo isométrico)" aria-label="Props"></button>
     <button class="toolBtn" id="toolDrawBtn" data-tool="draw" title="Desenhar (Ctrl+Z desfaz)"><svg class="uiIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 16-.8 4.8L8 20l11-11-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/></svg></button>
     <button class="toolBtn" id="itemsBtn" type="button" title="Itens compartilhados" aria-label="Itens compartilhados"><svg class="uiIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span id="itemsBadge" class="hidden">0</span></button>
   </div>
@@ -1745,6 +1800,18 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     <label class="tpCheck"><input type="checkbox" id="tpHidden"> Ocultar dos jogadores</label>
     <label class="tpCheck"><input type="checkbox" id="tpNameHidden"> Ocultar nome dos jogadores</label>
 
+    <div id="tpIso" class="hidden">
+      <div class="ipSep">Modo isométrico</div>
+      <label class="tpLabel" for="tpIsoLayer">Camada de profundidade</label>
+      <input type="number" class="tpNum" id="tpIsoLayer" step="1" value="0">
+      <label class="tpCheck"><input type="checkbox" id="tpIsoAuto" checked> Ordenar automaticamente pelos pés</label>
+      <label class="tpLabel" for="tpIsoFeet">Pés (% da altura) <span id="tpIsoFeetVal"></span></label>
+      <input type="range" id="tpIsoFeet" min="0" max="100" step="1" value="100" style="width:100%">
+      <label class="tpCheck"><input type="checkbox" id="tpIsoNoFx"> Ignorar efeitos de Props (transparência/ocultar)</label>
+    </div>
+
+
+
     <div class="tpActions">
       <button id="tpVision" type="button"><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> Visão…</button>
       <button id="tpStore" type="button"><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 6l4 14M12 6v14M8 8v12M4 4v16"/></svg> Guardar</button>
@@ -1753,6 +1820,39 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     </div>
   </div>
 
+<div id="isoPanel" class="hidden mestre-only" role="dialog" aria-label="Props">
+  <div class="isoHead"><strong>Props</strong>
+    <label class="btn primary" title="Enviar uma imagem como Prop">+ Prop<input type="file" id="isoFileInp" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+    <button id="isoLibBtn" type="button" title="Criar Prop a partir de uma imagem da biblioteca">Biblioteca</button>
+    <button id="isoClose" type="button" title="Sair da ferramenta de Props" aria-label="Fechar"></button></div>
+  <p class="isoNote">Os Props só podem ser editados enquanto esta ferramenta está aberta. Fora dela não interceptam cliques. Os tokens ficam travados aqui dentro.</p>
+  <div id="isoList"></div>
+  <div id="isoForm" class="hidden">
+    <label class="ipLabel" for="ipName">Nome</label><input type="text" id="ipName" maxlength="60" placeholder="Sem nome" autocomplete="off">
+    <label class="ipLabel" for="ipDepth">Profundidade (camada)</label>
+    <div class="ipRow"><input type="number" class="ipNum" id="ipDepth" step="1"><button id="ipBack" type="button">Trás</button><button id="ipFront" type="button">Frente</button></div>
+    <label class="ipCheck"><input type="checkbox" id="ipAuto"> Ordenar automaticamente pelo ponto de referência</label>
+    <label class="ipLabel" for="ipAnchor">Ponto de referência (base) <span id="ipAnchorVal"></span></label>
+    <input type="range" id="ipAnchor" min="0" max="100" step="1" style="width:100%">
+    <label class="ipLabel" for="ipVH">Altura visual (px)</label>
+    <div class="ipRow"><input type="range" id="ipVH" min="0" max="800" step="2"><input type="number" class="ipNum" id="ipVHNum" min="0" max="2000"></div>
+    <label class="ipLabel" for="ipOp">Opacidade <span id="ipOpVal"></span></label>
+    <input type="range" id="ipOp" min="5" max="100" step="5" style="width:100%">
+    <label class="ipLabel" for="ipSize">Tamanho</label>
+    <div class="ipRow"><input type="range" id="ipSize" min="16" max="1500" step="2"><input type="number" class="ipNum" id="ipSizeNum" min="8" max="4096"></div>
+    <label class="ipLabel" for="ipRot">Rotação</label>
+    <div class="ipRow"><input type="range" id="ipRot" min="0" max="359" step="1"><input type="number" class="ipNum" id="ipRotNum" min="0" max="359"></div>
+    <label class="ipCheck"><input type="checkbox" id="ipFlip"> Espelhar</label>
+    <div class="ipSep">Quando um token passar atrás</div>
+    <select id="ipFx"><option value="none">Nenhum efeito</option><option value="fade">Reduzir a opacidade do Prop</option><option value="hide">Ocultar o token</option></select>
+    <div id="ipFadeBox"><label class="ipLabel" for="ipFade">Opacidade ao cobrir <span id="ipFadeVal"></span></label><input type="range" id="ipFade" min="5" max="90" step="5" style="width:100%"></div>
+    <div id="ipOvBox"><button id="ipOvReset" type="button">Área de sobreposição = imagem inteira</button></div>
+    <label class="ipCheck"><input type="checkbox" id="ipHidden"> Oculto (não renderiza nem intercepta cliques)</label>
+    <label class="ipCheck"><input type="checkbox" id="ipLocked"> Travado (não move nem edita)</label>
+    <div class="ipActions"><button id="ipDup" type="button">Duplicar</button><button id="ipDel" type="button" class="danger">Apagar</button></div>
+  </div>
+</div>
+<div id="isoLibOverlay" class="hidden mestre-only"><div class="card"><h2>Biblioteca</h2><p>Escolha uma imagem para criar um Prop. A imagem é reutilizada, sem novo upload.</p><div id="isoLibGrid"></div><div class="row"><button id="isoLibCancel" type="button">Cancelar</button></div></div></div>
 <div id="itemsPanel" class="hidden"><div class="ipHead"><strong>Itens compartilhados</strong><button id="itemsNew" class="primary mestre-only" type="button">+ Novo item</button><button id="itemsClose" type="button" title="Fechar" aria-label="Fechar">✕</button></div><div id="itemsError"></div><div id="itemsList"></div></div>
 <div id="itemEditOverlay" class="hidden mestre-only"><div class="card"><h2 id="itemEditTitle">Novo item</h2><label for="itemNameInp">Nome</label><input id="itemNameInp" type="text" maxlength="60" autocomplete="off" placeholder="Ex: Diário rasgado"><label for="itemDescInp">Descrição</label><textarea id="itemDescInp" maxlength="1500" placeholder="O que os jogadores percebem ao examinar o objeto"></textarea><label>Imagem</label><div id="itemPreview"></div><label class="btn">Escolher imagem<input type="file" id="itemFileInp" accept="image/png,image/jpeg,image/webp"></label><p style="margin:8px 0 0;font-size:11px;">PNG com fundo transparente fica melhor: a silhueta vira o volume do objeto no visualizador.</p><div id="itemEditError"></div><div class="row"><button id="itemCancelBtn" type="button">Cancelar</button><button id="itemSaveBtn" class="primary" type="button">Salvar</button></div></div></div>
 <div id="itemShareOverlay" class="hidden mestre-only"><div class="card"><h2>Enviar item</h2><p id="itemShareName"></p><label for="itemShareSel">Enviar para</label><select id="itemShareSel"></select><div id="itemShareError"></div><div class="row"><button id="itemShareCancel" type="button">Cancelar</button><button id="itemShareOk" class="primary" type="button">Enviar</button></div></div></div>
@@ -2261,6 +2361,54 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
 
   let gridSaveTimer = null, gridLastBroadcast = 0;
 
+  // =====================================================================
+  //  MODO ISOMÉTRICO — dados (guardados em scenes.grid_config.iso, sem mexer no banco)
+  // =====================================================================
+  const ISO_FX = ['none', 'fade', 'hide'];
+  function isoNum(v, lo, hi, d) { v = parseFloat(v); return isNaN(v) ? d : Math.min(hi, Math.max(lo, v)); }
+  function isoUrl(u) { u = String(u || '').trim(); if (u.slice(0, 7) === 'http://') u = 'https://' + u.slice(7); return /^https:\/\//i.test(u) ? u : ''; }
+  function isoCleanProp(r) {
+    if (!r || typeof r !== 'object') return null;
+    const id = String(r.id || ''), src = isoUrl(r.src);
+    if (!/^[\w-]{1,64}$/.test(id) || !src) return null;
+    const o = (r.ov && typeof r.ov === 'object') ? r.ov : {};
+    const ox = isoNum(o.x, 0, 0.98, 0), oy = isoNum(o.y, 0, 0.98, 0);
+    const ow = Math.min(isoNum(o.w, 0.02, 1, 1), 1 - ox), oh = Math.min(isoNum(o.h, 0.02, 1, 1), 1 - oy);
+    return {
+      id, src, name: String(r.name || '').slice(0, 60),
+      x: isoNum(r.x, -1e6, 1e6, 0), y: isoNum(r.y, -1e6, 1e6, 0),
+      size: isoNum(r.size, 8, 4096, 256), rot: ((Math.round(isoNum(r.rot, -1e5, 1e5, 0)) % 360) + 360) % 360,
+      flip: r.flip === true || r.flip === 'true',
+      depth: Math.round(isoNum(r.depth, -9999, 9999, 0)), auto: !(r.auto === false || r.auto === 'false'),
+      vh: isoNum(r.vh, 0, 2000, 0), ay: isoNum(r.ay, 0, 1, 1), op: isoNum(r.op, 0.05, 1, 1),
+      fx: ISO_FX.indexOf(r.fx) >= 0 ? r.fx : 'none', fade: isoNum(r.fade, 0.05, 0.95, 0.35),
+      ov: { x: ox, y: oy, w: Math.max(0.02, ow), h: Math.max(0.02, oh) },
+      hidden: r.hidden === true || r.hidden === 'true', locked: r.locked === true || r.locked === 'true',
+      n: Math.round(isoNum(r.n, 0, 1e14, 0))
+    };
+  }
+  // opções de token no modo isométrico; devolve null quando tudo está no padrão
+  function isoCleanTok(r) {
+    if (!r || typeof r !== 'object') return null;
+    const layer = Math.round(isoNum(r.layer, -9999, 9999, 0)), auto = !(r.auto === false || r.auto === 'false');
+    const feet = isoNum(r.feet, 0, 1, 1), noFx = r.noFx === true || r.noFx === 'true';
+    if (layer === 0 && auto && Math.abs(feet - 1) < 0.001 && !noFx) return null;
+    return { layer, auto, feet, noFx };
+  }
+  function normalizeIso(raw) {
+    const out = { enabled: false, props: [], tokens: {} };
+    if (!raw || typeof raw !== 'object') return out;
+    out.enabled = raw.enabled === true || raw.enabled === 'true';
+    if (Array.isArray(raw.props)) {
+      const seen = new Set();
+      raw.props.slice(0, 250).forEach((p) => { const c = isoCleanProp(p); if (c && !seen.has(c.id)) { seen.add(c.id); out.props.push(c); } });
+    }
+    if (raw.tokens && typeof raw.tokens === 'object') {
+      Object.keys(raw.tokens).slice(0, 600).forEach((id) => { if (/^[\w-]{1,64}$/.test(id)) { const c = isoCleanTok(raw.tokens[id]); if (c) out.tokens[id] = c; } });
+    }
+    return out;
+  }
+  function isoOn() { return !!(gridConfig && gridConfig.iso && gridConfig.iso.enabled); }
   function normalizeGrid(raw) {
     const g = Object.assign({ enabled: false, type: 'isometric', size: 64, color: '#9d4edf', opacity: 0.4, lineWidth: 1, metersPerSquare: 1.5 }, raw || {});
     g.enabled = g.enabled === true || g.enabled === 'true';
@@ -2272,6 +2420,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     g.metersPerSquare = parseFloat(g.metersPerSquare) || 1.5;
     g.dynFog = g.dynFog === true || g.dynFog === 'true';
     g.ambient = Math.min(0.95, Math.max(0, parseFloat(g.ambient) || 0)); // escuridão ambiente da cena (motor de luz)
+    g.iso = normalizeIso(g.iso);
     return g;
   }
 
@@ -2290,6 +2439,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     drawGrid();
     syncAmbientUI(); markLightingDirty();
     applyEnvironment(); syncEnvUI();
+    Iso.sync();
   }
 
   function broadcastGrid(sceneId, cfg) {
@@ -2330,7 +2480,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   const rememberImageSettings = document.getElementById('rememberImageSettings');
   const imageCompressionConfirm = document.getElementById('imageCompressionConfirm');
   const imageCompressionCancel = document.getElementById('imageCompressionCancel');
-  const imageCompressionDefaults = { token: 2048, map: 4096, state: 2048, library: 2048, item: 2048 };
+  const imageCompressionDefaults = { token: 2048, map: 4096, state: 2048, library: 2048, item: 2048, prop: 2048 };
   let imageCompressionCallback = null;
   let imageCompressionSource = null;
   let imageCompressionKind = null;
@@ -3796,7 +3946,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   boardWrap.addEventListener('pointerdown', (e) => {
     if (!e.ctrlKey || e.button !== 0 || currentTool !== 'select') return;
     // Ctrl sobre um token continua permitindo arrastá-lo; a caixa só começa no espaço vazio.
-    if (e.target.closest('.token')) return;
+    if (e.target.closest('.token') || e.target.closest('.isoProp') || document.body.classList.contains('iso-props-tool')) return;
     if (document.body.classList.contains('wall-editor-active') || document.body.classList.contains('fog-editor-active') || document.body.classList.contains('light-editor-active') || document.body.classList.contains('map-editor-active')) return;
     // Impede que o handler de câmera/pan, também em capture, receba este mesmo pointerdown.
     e.preventDefault();
@@ -4903,7 +5053,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       closeTokenProps();
       closeEnvPanel();
       Media.closePanel();
+       Iso.closeTool();
     }
+    Iso.refreshUI();
     if (currentRoomId) Items.refresh();
   }
 
@@ -5026,9 +5178,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       return;
     }
 
-    const isEditorOpen = document.body.classList.contains('fog-editor-active') || document.body.classList.contains('wall-editor-active') || document.body.classList.contains('light-editor-active');
+    const isEditorOpen = document.body.classList.contains('fog-editor-active') || document.body.classList.contains('wall-editor-active') || document.body.classList.contains('light-editor-active') || document.body.classList.contains('iso-props-tool');
     if (isEditorOpen && currentTool !== 'move') return;
-    if (currentTool === 'select' && (e.target.closest('.token') || (e.target.closest('.mapPiece') && document.body.classList.contains('map-editor-active')))) return;
+    if (currentTool === 'select' && (e.target.closest('.token') || (e.target.closest('.isoProp') && document.body.classList.contains('iso-props-tool')) || (e.target.closest('.mapPiece') && document.body.classList.contains('map-editor-active')))) return;
     if (currentTool === 'ruler' || currentTool === 'draw') return;
     deselectAll();
     if (cameraLocked) return;
@@ -5121,6 +5273,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     closeLightContextMenu();
     clearLightSelection();
     cachedDrawings = []; drawLayer.innerHTML = '';
+    Iso.clear();
     if (!sceneId) return;
 
     await loadGridForScene(sceneId);
@@ -5262,7 +5415,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         drawGrid();
         syncAmbientUI(); markLightingDirty();
         applyEnvironment();
+        Iso.sync();
       })
+      .on('broadcast', { event: 'iso_patch' }, ({ payload }) => Iso.onPatch(payload))
       .on('broadcast', { event: 'item_view' }, ({ payload }) => Items.onMirror(payload))
       .on('broadcast', { event: 'media_share' }, ({ payload }) => Media.onShare(payload))
       .on('broadcast', { event: 'media_stop' }, () => Media.onStop())
@@ -6325,6 +6480,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     tpLocked.checked = !!tok.locked;
     tpHidden.checked = !!tok.hidden;
     tpNameHidden.checked = !!tok.name_hidden;
+    Iso.fillToken(tok.id);
   }
 
   function openTokenProps(id) {
@@ -6477,7 +6633,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   }
   function inAnyEditor() {
     const c = document.body.classList;
-    return c.contains('wall-editor-active') || c.contains('fog-editor-active') || c.contains('light-editor-active');
+    return c.contains('wall-editor-active') || c.contains('fog-editor-active') || c.contains('light-editor-active') || c.contains('iso-props-tool');
   }
   boardWrap.addEventListener('contextmenu', (e) => {
     if (currentRole !== 'mestre' || currentTool !== 'select' || inAnyEditor()) return;
@@ -6493,7 +6649,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   function cancelLockPress() { if (lockPress) { clearTimeout(lockPress.timer); lockPress = null; } }
   boardWrap.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'touch' || currentRole !== 'mestre' || currentTool !== 'select' || inAnyEditor()) return;
-    if (e.target.closest && e.target.closest('.token')) return;
+    if (e.target.closest && e.target.closest('.token, .isoProp')) return;
     const lt = lockedTokenAt(e.clientX, e.clientY);
     if (!lt) return;
     const sx = e.clientX, sy = e.clientY, id = lt.id;
@@ -8247,6 +8403,464 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   })();
 
 
+  // =====================================================================
+  //  MODO ISOMÉTRICO — Props, profundidade e sobreposição com tokens
+  //  Dados em gridConfig.iso (scenes.grid_config): nenhuma tabela nova.
+  //  Ao vivo: broadcast 'iso_patch' no canal da câmera. Persistência: debounce.
+  // =====================================================================
+  const Iso = (function () {
+    ICONS.layers = '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>';
+    const $ = (id) => document.getElementById(id);
+    const modeBtn = $('isoModeBtn'), toolBtn = $('toolPropsBtn'), panel = $('isoPanel'), listEl = $('isoList'), form = $('isoForm');
+    const fileInp = $('isoFileInp'), libBtn = $('isoLibBtn'), closeBtn = $('isoClose'), libOv = $('isoLibOverlay'), libGridEl = $('isoLibGrid'), libCancel = $('isoLibCancel');
+    const f = {
+      name: $('ipName'), depth: $('ipDepth'), back: $('ipBack'), front: $('ipFront'), auto: $('ipAuto'),
+      anchor: $('ipAnchor'), anchorVal: $('ipAnchorVal'), vh: $('ipVH'), vhNum: $('ipVHNum'), op: $('ipOp'), opVal: $('ipOpVal'),
+      size: $('ipSize'), sizeNum: $('ipSizeNum'), rot: $('ipRot'), rotNum: $('ipRotNum'), flip: $('ipFlip'),
+      fx: $('ipFx'), fadeBox: $('ipFadeBox'), fade: $('ipFade'), fadeVal: $('ipFadeVal'), ovBox: $('ipOvBox'), ovReset: $('ipOvReset'),
+      hidden: $('ipHidden'), locked: $('ipLocked'), dup: $('ipDup'), del: $('ipDel')
+    };
+    const tk = { box: $('tpIso'), layer: $('tpIsoLayer'), auto: $('tpIsoAuto'), feet: $('tpIsoFeet'), feetVal: $('tpIsoFeetVal'), noFx: $('tpIsoNoFx') };
+    const els = new Map();
+    const pend = new Map();
+    let toolOn = false, selId = null, ver = 0, sigLast = '', raf = 0, persistTimer = null, wasOn = false, lastTickAt = 0;
+
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    const isMaster = () => currentRole === 'mestre';
+    const cfg = () => { if (!gridConfig.iso) gridConfig.iso = normalizeIso(null); return gridConfig.iso; };
+    const propById = (id) => cfg().props.find((p) => p.id === id);
+    const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const TOK_DEF = { layer: 0, auto: true, feet: 1, noFx: false };
+
+    toolBtn.innerHTML = ico('layers', 18);
+    $('isoClose').innerHTML = ico('x', 14);
+
+    // ---------- persistência e sincronização ----------
+    function pruneTokens() {
+      const t = cfg().tokens;
+      Object.keys(t).forEach((id) => { if (!tokenData.has(id)) delete t[id]; });
+    }
+    function persistNow() {
+      clearTimeout(persistTimer); persistTimer = null;
+      if (!isMaster() || !currentSceneId || !sb) return;
+      pruneTokens();
+      const sceneId = currentSceneId, c = Object.assign({}, gridConfig);
+      try { localStorage.setItem(gridStorageKey(sceneId), JSON.stringify(c)); } catch (_) {}
+      broadcastGrid(sceneId, c);
+      Promise.resolve(sb.from('scenes').update({ grid_config: c }).eq('id', sceneId)).then((r) => { if (r && r.error) console.warn('[Iso] falha ao salvar:', r.error); });
+    }
+    function persistSoon() { clearTimeout(persistTimer); persistTimer = setTimeout(persistNow, 700); }
+    function flushPatch(key) {
+      const e = pend.get(key); if (!e) return; pend.delete(key);
+      if (!cameraChannel || !isMaster() || !currentSceneId) return;
+      try { cameraChannel.send({ type: 'broadcast', event: 'iso_patch', payload: { scene_id: currentSceneId, kind: e.kind, id: e.id, patch: e.patch } }); } catch (_) {}
+    }
+    function queuePatch(kind, id, patch) {
+      const key = kind + ':' + id; let e = pend.get(key);
+      if (!e) { e = { kind, id, patch: {}, timer: null }; pend.set(key, e); }
+      Object.assign(e.patch, patch);
+      if (!e.timer) e.timer = setTimeout(() => flushPatch(key), 90);
+    }
+
+    // ---------- elementos dos Props ----------
+    function ensureEl(p) {
+      let el = els.get(p.id);
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'isoProp'; el.dataset.id = p.id;
+        el.innerHTML = '<div class="pieceContent"></div><div class="isoOv"></div><div class="isoAnchorLine"></div><div class="isoAnchor" title="Ponto de referência (base)"></div>' +
+          '<div class="isoOvH" data-corner="tl"></div><div class="isoOvH" data-corner="br"></div><div class="resizeHandle"></div><div class="rotateHandle"></div>';
+        el._r = { c: el.querySelector('.pieceContent'), ov: el.querySelector('.isoOv'), al: el.querySelector('.isoAnchorLine'), ah: el.querySelector('.isoAnchor'),
+          h1: el.querySelector('.isoOvH[data-corner="tl"]'), h2: el.querySelector('.isoOvH[data-corner="br"]') };
+        el.addEventListener('dragstart', (e) => e.preventDefault());
+        tokensLayer.appendChild(el); els.set(p.id, el); bind(el, p.id);
+        el.classList.toggle('selected', selId === p.id);
+      }
+      applyProp(p, el);
+      return el;
+    }
+    function applyProp(p, el) {
+      const r = el._r;
+      renderPieceContent(r.c, p.src);
+      updateDimensions(el, p.src, p.size);
+      el.style.left = p.x + 'px';
+      el.style.top = (p.y - p.vh) + 'px';
+      el.style.transform = 'rotate(' + p.rot + 'deg) scaleX(' + (p.flip ? -1 : 1) + ')';
+      el.classList.toggle('iso-hidden', p.hidden);
+      el.classList.toggle('iso-locked', p.locked);
+      el.classList.toggle('iso-fx', p.fx !== 'none');
+      const ay = (p.ay * 100) + '%';
+      r.al.style.top = ay; r.ah.style.top = ay;
+      r.ov.style.left = (p.ov.x * 100) + '%'; r.ov.style.top = (p.ov.y * 100) + '%';
+      r.ov.style.width = (p.ov.w * 100) + '%'; r.ov.style.height = (p.ov.h * 100) + '%';
+      r.h1.style.left = (p.ov.x * 100) + '%'; r.h1.style.top = (p.ov.y * 100) + '%';
+      r.h2.style.left = ((p.ov.x + p.ov.w) * 100) + '%'; r.h2.style.top = ((p.ov.y + p.ov.h) * 100) + '%';
+      el._v = ++ver; el._isoOp = null;
+    }
+    function clearEls() { els.forEach((el) => el.remove()); els.clear(); sigLast = ''; }
+    function clearFx() {
+      tokenEls.forEach((el) => {
+        el.classList.remove('isoCovered'); el._isoZ = null;
+        const m = el.querySelector(':scope > .isoFeetMark'); if (m) m.remove();
+      });
+    }
+
+    function updateProp(id, patch) {
+      const p = propById(id); if (!p) return;
+      const merged = isoCleanProp(Object.assign({}, p, patch, { id: p.id, n: p.n }));
+      if (!merged) return;
+      Object.assign(p, merged);
+      const el = els.get(id); if (el) applyProp(p, el);
+      queuePatch('p', id, patch); persistSoon();
+      if ('name' in patch || 'hidden' in patch || 'locked' in patch || 'depth' in patch) renderList();
+    }
+
+    // ---------- arrastar / redimensionar / girar / ponto de referência / área ----------
+    function local(el, p, e) {
+      const pt = boardPointFromEvent(e), w = el.offsetWidth || 1, h = el.offsetHeight || 1;
+      const dx = pt.x - (p.x + w / 2), dy = pt.y - (p.y - p.vh + h / 2);
+      const a = -p.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+      let lx = dx * c - dy * s; const ly = dx * s + dy * c;
+      if (p.flip) lx = -lx;
+      return { fx: (lx + w / 2) / w, fy: (ly + h / 2) / h };
+    }
+    function bind(el, id) {
+      let mode = null, st = null;
+      el.addEventListener('pointerdown', (e) => {
+        if (!toolOn || currentTool !== 'select' || !isMaster() || e.button === 2) return;
+        const p = propById(id); if (!p) return;
+        const t = e.target;
+        e.stopPropagation(); e.preventDefault();
+        select(id);
+        if (p.locked) return;
+        if (t.closest('.resizeHandle')) mode = 'size';
+        else if (t.closest('.rotateHandle')) mode = 'rot';
+        else if (t.closest('.isoAnchor')) mode = 'anchor';
+        else if (t.closest('.isoOvH')) mode = t.closest('.isoOvH').dataset.corner === 'tl' ? 'ovtl' : 'ovbr';
+        else mode = 'move';
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        st = { x: e.clientX, y: e.clientY, px: p.x, py: p.y, size: p.size, pid: e.pointerId, moved: false };
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (!mode || !st || e.pointerId !== st.pid) return;
+        const p = propById(id); if (!p) { mode = null; return; }
+        const dx = (e.clientX - st.x) / scale, dy = (e.clientY - st.y) / scale;
+        if (Math.abs(e.clientX - st.x) + Math.abs(e.clientY - st.y) > 3) st.moved = true;
+        if (mode === 'move') { if (st.moved) updateProp(id, { x: st.px + dx, y: st.py + dy }); }
+        else if (mode === 'size') updateProp(id, { size: Math.max(16, st.size + (dx + dy) / 2) });
+        else if (mode === 'rot') {
+          const r = el.getBoundingClientRect();
+          const rad = Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2));
+          updateProp(id, { rot: Math.round(rad * 180 / Math.PI + 90) });
+        } else if (mode === 'anchor') updateProp(id, { ay: clamp(local(el, p, e).fy, 0, 1) });
+        else {
+          const l = local(el, p, e), o = p.ov; let nx = o.x, ny = o.y, nw = o.w, nh = o.h;
+          if (mode === 'ovtl') { const rr = o.x + o.w, bb = o.y + o.h; nx = clamp(l.fx, 0, rr - 0.02); ny = clamp(l.fy, 0, bb - 0.02); nw = rr - nx; nh = bb - ny; }
+          else { nw = clamp(l.fx, o.x + 0.02, 1) - o.x; nh = clamp(l.fy, o.y + 0.02, 1) - o.y; }
+          updateProp(id, { ov: { x: nx, y: ny, w: nw, h: nh } });
+        }
+      });
+      const end = (e) => { if (!mode || !st || e.pointerId !== st.pid) return; mode = null; st = null; fillForm(); };
+      el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+      el.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); if (toolOn && isMaster()) select(id); });
+    }
+
+    // ---------- seleção, lista e formulário ----------
+    function select(id) {
+      selId = id;
+      els.forEach((el, k) => el.classList.toggle('selected', k === id));
+      renderList(); fillForm();
+    }
+    function renderList() {
+      listEl.innerHTML = '';
+      const props = cfg().props.slice().sort((a, b) => (b.depth - a.depth) || (b.n - a.n));
+      if (!props.length) { const e = document.createElement('div'); e.className = 'isoEmpty'; e.textContent = 'Nenhum Prop ainda. Use “+ Prop” ou “Biblioteca”.'; listEl.appendChild(e); return; }
+      props.forEach((p) => {
+        const row = document.createElement('div');
+        row.className = 'isoRow' + (p.id === selId ? ' sel' : '') + (p.hidden ? ' off' : '');
+        const th = document.createElement('div'); th.className = 'isoThumb';
+        th.style.backgroundImage = 'url("' + p.src.replace(/"/g, '%22').replace(/\(/g, '%28').replace(/\)/g, '%29') + '")';
+        const nm = document.createElement('div'); nm.className = 'isoName'; nm.textContent = p.name || 'Prop';
+        const dp = document.createElement('div'); dp.className = 'isoDepth'; dp.textContent = 'z' + p.depth;
+        const eye = document.createElement('button'); eye.type = 'button'; eye.title = p.hidden ? 'Mostrar' : 'Ocultar'; eye.innerHTML = ico(p.hidden ? 'eyeoff' : 'eye', 15);
+        eye.addEventListener('click', (e) => { e.stopPropagation(); updateProp(p.id, { hidden: !p.hidden }); fillForm(); });
+        const lk = document.createElement('button'); lk.type = 'button'; lk.title = p.locked ? 'Destravar' : 'Travar'; lk.innerHTML = ico(p.locked ? 'lock' : 'unlock', 15);
+        if (p.locked) lk.className = 'on';
+        lk.addEventListener('click', (e) => { e.stopPropagation(); updateProp(p.id, { locked: !p.locked }); fillForm(); });
+        row.append(th, nm, dp, eye, lk);
+        row.addEventListener('click', () => select(p.id));
+        listEl.appendChild(row);
+      });
+    }
+    function fillForm() {
+      const p = selId && propById(selId);
+      form.classList.toggle('hidden', !p);
+      if (!p) return;
+      const set = (inp, v) => { if (String(inp.value) !== String(v) && document.activeElement !== inp) inp.value = v; };
+      set(f.name, p.name); set(f.depth, p.depth); f.auto.checked = p.auto;
+      set(f.anchor, Math.round(p.ay * 100)); f.anchorVal.textContent = Math.round(p.ay * 100) + '%';
+      set(f.vh, Math.round(p.vh)); set(f.vhNum, Math.round(p.vh));
+      set(f.op, Math.round(p.op * 100)); f.opVal.textContent = Math.round(p.op * 100) + '%';
+      set(f.size, Math.round(p.size)); set(f.sizeNum, Math.round(p.size));
+      set(f.rot, p.rot); set(f.rotNum, p.rot);
+      f.flip.checked = p.flip; f.fx.value = p.fx;
+      f.fadeBox.classList.toggle('hidden', p.fx !== 'fade');
+      f.ovBox.classList.toggle('hidden', p.fx === 'none');
+      set(f.fade, Math.round(p.fade * 100)); f.fadeVal.textContent = Math.round(p.fade * 100) + '%';
+      f.hidden.checked = p.hidden; f.locked.checked = p.locked;
+    }
+    const upd = (patch) => { if (selId) updateProp(selId, patch); };
+    f.name.addEventListener('input', () => upd({ name: f.name.value.trim() }));
+    f.depth.addEventListener('change', () => { upd({ depth: parseInt(f.depth.value, 10) || 0 }); fillForm(); });
+    f.front.addEventListener('click', () => { const p = propById(selId); if (!p) return; const m = Math.max.apply(null, cfg().props.filter((x) => x.id !== p.id).map((x) => x.depth).concat([p.depth - 1])); upd({ depth: m + 1 }); fillForm(); });
+    f.back.addEventListener('click', () => { const p = propById(selId); if (!p) return; const m = Math.min.apply(null, cfg().props.filter((x) => x.id !== p.id).map((x) => x.depth).concat([p.depth + 1])); upd({ depth: m - 1 }); fillForm(); });
+    f.auto.addEventListener('change', () => upd({ auto: f.auto.checked }));
+    f.anchor.addEventListener('input', () => { f.anchorVal.textContent = f.anchor.value + '%'; upd({ ay: f.anchor.value / 100 }); });
+    f.vh.addEventListener('input', () => { f.vhNum.value = f.vh.value; upd({ vh: parseFloat(f.vh.value) }); });
+    f.vhNum.addEventListener('change', () => { const v = clamp(parseFloat(f.vhNum.value) || 0, 0, 2000); f.vh.value = v; upd({ vh: v }); });
+    f.op.addEventListener('input', () => { f.opVal.textContent = f.op.value + '%'; upd({ op: f.op.value / 100 }); });
+    f.size.addEventListener('input', () => { f.sizeNum.value = f.size.value; upd({ size: parseFloat(f.size.value) }); });
+    f.sizeNum.addEventListener('change', () => { const v = clamp(parseFloat(f.sizeNum.value) || 256, 8, 4096); f.size.value = v; upd({ size: v }); });
+    f.rot.addEventListener('input', () => { f.rotNum.value = f.rot.value; upd({ rot: parseFloat(f.rot.value) }); });
+    f.rotNum.addEventListener('change', () => { const v = ((Math.round(parseFloat(f.rotNum.value) || 0) % 360) + 360) % 360; f.rotNum.value = v; f.rot.value = v; upd({ rot: v }); });
+    f.flip.addEventListener('change', () => upd({ flip: f.flip.checked }));
+    f.fx.addEventListener('change', () => { upd({ fx: f.fx.value }); fillForm(); });
+    f.fade.addEventListener('input', () => { f.fadeVal.textContent = f.fade.value + '%'; upd({ fade: f.fade.value / 100 }); });
+    f.ovReset.addEventListener('click', () => upd({ ov: { x: 0, y: 0, w: 1, h: 1 } }));
+    f.hidden.addEventListener('change', () => upd({ hidden: f.hidden.checked }));
+    f.locked.addEventListener('change', () => upd({ locked: f.locked.checked }));
+    f.dup.addEventListener('click', () => {
+      const p = propById(selId); if (!p) return;
+      const c = isoCleanProp(Object.assign({}, p, { id: newId(), x: p.x + 32, y: p.y + 32, n: Date.now(), name: p.name ? p.name + ' (cópia)' : '' }));
+      if (!c) return;
+      cfg().props.push(c); ensureEl(c); select(c.id); persistNow();
+    });
+    function deleteSelected() {
+      const p = propById(selId); if (!p) return;
+      if (!confirm('Apagar o Prop "' + (p.name || 'sem nome') + '"? Para só escondê-lo, use "Oculto".')) return;
+      cfg().props = cfg().props.filter((x) => x.id !== p.id);
+      const el = els.get(p.id); if (el) { el.remove(); els.delete(p.id); }
+      select(null); sigLast = ''; persistNow();
+    }
+    f.del.addEventListener('click', deleteSelected);
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Delete' || !toolOn || !selId) return;
+      const a = document.activeElement; if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return;
+      deleteSelected();
+    });
+
+    // ---------- criar Props ----------
+    async function addFromUrl(url, name) {
+      if (!isMaster() || !isoOn() || !currentSceneId) return;
+      const size = 256, box = await tokenBox(url, size), c = cameraCenter();
+      const p = isoCleanProp({ id: newId(), src: url, name: name || '', x: Math.round(c.cx - box.w / 2), y: Math.round(c.cy - box.h / 2), size, n: Date.now() });
+      if (!p) { alert('Imagem inválida.'); return; }
+      cfg().props.push(p); ensureEl(p); select(p.id); persistNow();
+    }
+    fileInp.addEventListener('change', async (e) => {
+      const file = e.target.files[0]; fileInp.value = '';
+      if (!file) return;
+      const base = (file.name || 'Prop').replace(/\.[^.]+$/, '').slice(0, 60);
+      try {
+        if (await isAnimatedOrVideoFile(file)) {
+          await addFromUrl(await uploadFileBlob(file, 'props', file.name), base);
+        } else {
+          const raw = await fileToDataURL(file);
+          openCropModal(raw, (cropped) => {
+            openImageCompressionModal(cropped, 'prop', async (blob) => {
+              try { await addFromUrl(await uploadFileBlob(blob, 'props'), base); }
+              catch (err) { alert('Erro ao adicionar Prop: ' + err.message); }
+            });
+          });
+        }
+      } catch (err) { alert('Erro ao adicionar Prop: ' + err.message); }
+    });
+    libBtn.addEventListener('click', () => {
+      libGridEl.innerHTML = '';
+      const items = Array.from(libItems.values());
+      if (!items.length) { const e = document.createElement('div'); e.className = 'isoEmpty'; e.style.gridColumn = '1 / -1'; e.textContent = 'A biblioteca está vazia ou ainda não carregou.'; libGridEl.appendChild(e); }
+      items.sort(byName).forEach((it) => {
+        const url = (imageForToken(it) || '').replace(/^http:\/\//, 'https://');
+        const card = document.createElement('div'); card.className = 'libCard'; card.title = it.name;
+        const th = document.createElement('div'); th.className = 'libThumb';
+        if (isVideoUrl(url)) { const v = document.createElement('video'); v.src = url; v.muted = true; v.preload = 'metadata'; v.playsInline = true; th.appendChild(v); }
+        else th.style.backgroundImage = 'url("' + url.replace(/"/g, '%22') + '")';
+        const nm = document.createElement('div'); nm.className = 'libName'; nm.textContent = it.name;
+        card.append(th, nm);
+        card.addEventListener('click', () => { libOv.classList.add('hidden'); addFromUrl(url, it.name); });
+        libGridEl.appendChild(card);
+      });
+      libOv.classList.remove('hidden');
+    });
+    libCancel.addEventListener('click', () => libOv.classList.add('hidden'));
+
+    // ---------- ferramenta ----------
+    function openTool() {
+      if (!isMaster() || !isoOn() || toolOn) return;
+      if (document.body.classList.contains('fog-editor-active')) closeFogEditorBtn.click();
+      if (document.body.classList.contains('wall-editor-active')) closeWallEditorBtn.click();
+      if (document.body.classList.contains('light-editor-active')) closeLightEditorBtn.click();
+      if (document.body.classList.contains('map-editor-active')) closeMapEditorBtn.click();
+      if (typeof setEditorToolActive === 'function') setEditorToolActive(null);
+      if (currentTool !== 'select') toolSelectBtn.click();
+      closeTokenProps(); deselectAll(); clearTokenMultiSelection();
+      toolOn = true; sigLast = '';
+      document.body.classList.add('iso-props-tool');
+      toolBtn.classList.add('active'); panel.classList.remove('hidden');
+      renderList(); fillForm();
+    }
+    function closeTool() {
+      if (!toolOn) return;
+      toolOn = false; sigLast = '';
+      document.body.classList.remove('iso-props-tool');
+      toolBtn.classList.remove('active'); panel.classList.add('hidden'); libOv.classList.add('hidden');
+      select(null);
+    }
+    toolBtn.addEventListener('click', () => (toolOn ? closeTool() : openTool()));
+    closeBtn.addEventListener('click', closeTool);
+    ['toolFogBtn', 'toolWallsBtn', 'toolLightsBtn', 'openMapEditorBtn'].forEach((id) => { const b = $(id); if (b) b.addEventListener('click', () => { if (toolOn) closeTool(); }); });
+    modeBtn.addEventListener('click', () => {
+      if (!isMaster()) return;
+      cfg().enabled = !cfg().enabled;
+      sync(); persistNow();
+    });
+
+    // ---------- opções do token ----------
+    function fillToken(id) {
+      const show = isoOn() && isMaster();
+      tk.box.classList.toggle('hidden', !show);
+      if (!show) return;
+      const o = Object.assign({}, TOK_DEF, cfg().tokens[id]);
+      tk.layer.value = o.layer; tk.auto.checked = o.auto !== false;
+      tk.feet.value = Math.round(o.feet * 100); tk.feetVal.textContent = Math.round(o.feet * 100) + '%';
+      tk.noFx.checked = !!o.noFx;
+      sigLast = '';
+    }
+    function patchToken(patch) {
+      const id = propsTokenId; if (!id || !isMaster()) return;
+      const full = Object.assign({}, TOK_DEF, cfg().tokens[id], patch);
+      const c = isoCleanTok(full);
+      if (c) cfg().tokens[id] = c; else delete cfg().tokens[id];
+      queuePatch('t', id, c || TOK_DEF); persistSoon(); sigLast = '';
+    }
+    tk.layer.addEventListener('change', () => patchToken({ layer: parseInt(tk.layer.value, 10) || 0 }));
+    tk.auto.addEventListener('change', () => patchToken({ auto: tk.auto.checked }));
+    tk.feet.addEventListener('input', () => { tk.feetVal.textContent = tk.feet.value + '%'; patchToken({ feet: tk.feet.value / 100 }); });
+    tk.noFx.addEventListener('change', () => patchToken({ noFx: tk.noFx.checked }));
+
+    // ---------- recebido pelos jogadores ----------
+    function onPatch(pl) {
+      if (isMaster() || !pl || typeof pl !== 'object' || pl.scene_id !== currentSceneId || !isoOn() || !pl.patch || typeof pl.patch !== 'object') return;
+      const id = String(pl.id || '');
+      if (pl.kind === 'p') {
+        const p = propById(id); if (!p) return;
+        const patch = Object.assign({}, pl.patch); delete patch.id; delete patch.n;
+        const m = isoCleanProp(Object.assign({}, p, patch, { id: p.id, n: p.n }));
+        if (!m) return;
+        Object.assign(p, m);
+        const el = els.get(id); if (el) applyProp(p, el);
+      } else if (pl.kind === 't' && /^[\w-]{1,64}$/.test(id)) {
+        const c = isoCleanTok(Object.assign({}, TOK_DEF, cfg().tokens[id], pl.patch));
+        if (c) cfg().tokens[id] = c; else delete cfg().tokens[id];
+        sigLast = '';
+      }
+    }
+
+    // ---------- ordenação por profundidade + efeitos de sobreposição ----------
+    function tick(now) {
+      raf = requestAnimationFrame(tick);
+      if (!isoOn()) return;
+      if (now - lastTickAt < 50) return;
+      lastTickAt = now;
+      const player = document.body.classList.contains('jogador');
+      const feetOn = propsTokenId && !tokenPropsPanel.classList.contains('hidden');
+      const parts = [toolOn ? 1 : 0, player ? 1 : 0, feetOn ? propsTokenId : ''];
+      const T = [], P = [], tokOpts = cfg().tokens;
+      tokenEls.forEach((el, id) => {
+        const t = tokenData.get(id); if (!t) return;
+        const o = tokOpts[id], l = parseFloat(el.style.left) || 0, tp = parseFloat(el.style.top) || 0, w = el.offsetWidth, h = el.offsetHeight;
+        T.push({ id, el, t, o, l, tp, w, h, layer: o ? o.layer : 0, auto: o ? o.auto !== false : true, fy: tp + h * (o ? o.feet : 1) });
+        parts.push(id, l, tp, w, h, t.z || 0, t.hidden ? 1 : 0, o ? o.layer + ',' + o.auto + ',' + o.feet + ',' + o.noFx : '');
+      });
+      els.forEach((el, id) => {
+        const p = propById(id); if (!p) return;
+        P.push({ id, el, p, w: el.offsetWidth, h: el.offsetHeight }); parts.push(id, el._v, el.offsetWidth, el.offsetHeight);
+      });
+      const sig = parts.join('|');
+      if (sig === sigLast) return;
+      sigLast = sig;
+
+      const items = [];
+      T.forEach((k) => { k.item = { el: k.el, layer: k.layer, y: k.auto ? k.fy : -1e9, tie: k.t.z || 0 }; items.push(k.item); });
+      P.forEach((k) => { k.item = { el: k.el, layer: k.p.depth, y: k.p.auto ? k.p.y - k.p.vh + k.h * k.p.ay : -1e9, tie: k.p.n }; items.push(k.item); });
+      items.sort((a, b) => (a.layer - b.layer) || (a.y - b.y) || (a.tie - b.tie));
+      items.forEach((it, i) => { it.rank = i; const z = String(i + 1); if (it.el._isoZ !== z) { it.el._isoZ = z; it.el.style.zIndex = z; } });
+
+      // token atrás de um Prop (rank menor) e cobrindo a área de sobreposição dele
+      const covP = new Set(), covT = new Set();
+      if (!toolOn) {
+        P.forEach((pk) => {
+          const p = pk.p; if (p.hidden || p.fx === 'none') return;
+          const ox = p.x + p.ov.x * pk.w, oy = p.y - p.vh + p.ov.y * pk.h, ow = p.ov.w * pk.w, oh = p.ov.h * pk.h;
+          T.forEach((k) => {
+            if ((k.o && k.o.noFx) || (player && k.t.hidden) || k.item.rank > pk.item.rank) return;
+            const ix = Math.min(ox + ow, k.l + k.w) - Math.max(ox, k.l), iy = Math.min(oy + oh, k.tp + k.h) - Math.max(oy, k.tp);
+            if (ix <= 0 || iy <= 0 || ix * iy < 0.1 * k.w * k.h) return;
+            if (p.fx === 'fade') covP.add(p.id); else covT.add(k.id);
+          });
+        });
+      }
+      P.forEach((pk) => { const s = String(pk.p.op * (covP.has(pk.p.id) ? pk.p.fade : 1)); if (pk.el._isoOp !== s) { pk.el._isoOp = s; pk.el.style.opacity = s; } });
+      T.forEach((k) => {
+        const c = covT.has(k.id);
+        if (k.el.classList.contains('isoCovered') !== c) k.el.classList.toggle('isoCovered', c);
+        let mk = k.el.querySelector(':scope > .isoFeetMark');
+        if (feetOn && k.id === propsTokenId) {
+          if (!mk) { mk = document.createElement('div'); mk.className = 'isoFeetMark'; k.el.appendChild(mk); }
+          mk.style.top = ((k.o ? k.o.feet : 1) * 100) + '%';
+        } else if (mk) mk.remove();
+      });
+    }
+
+    // ---------- ciclo de vida ----------
+    function refreshUI() {
+      const on = isoOn();
+      modeBtn.textContent = 'Modo isométrico: ' + (on ? 'ON' : 'OFF');
+      modeBtn.classList.toggle('active', on);
+      toolBtn.classList.toggle('hidden', !(on && isMaster()));
+      if (!on || !isMaster()) tk.box.classList.add('hidden');
+    }
+    function sync() {
+      const on = isoOn();
+      document.body.classList.toggle('iso-mode', on);
+      if (!on) {
+        closeTool(); clearEls(); clearFx();
+        if (wasOn) reorderLayers(tokenData, tokenEls);
+        wasOn = false;
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        refreshUI(); return;
+      }
+      wasOn = true;
+      const ids = new Set(cfg().props.map((p) => p.id));
+      els.forEach((el, id) => { if (!ids.has(id)) { el.remove(); els.delete(id); } });
+      cfg().props.forEach(ensureEl);
+      if (selId && !ids.has(selId)) selId = null;
+      sigLast = '';
+      if (!raf) raf = requestAnimationFrame(tick);
+      refreshUI();
+      if (toolOn) { renderList(); fillForm(); }
+    }
+    function clear() { clearEls(); selId = null; }          // ao trocar de cena
+    function reset() {                                       // ao voltar ao lobby
+      closeTool(); clearEls(); clearFx(); selId = null; wasOn = false;
+      document.body.classList.remove('iso-mode');
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      clearTimeout(persistTimer); persistTimer = null; pend.clear();
+    }
+    refreshUI();
+    return { sync, clear, reset, closeTool, refreshUI, fillToken, onPatch };
+  })();
+
   function setupRoomSyncChannel(roomId) {
     if (roomSyncChannel) sb.removeChannel(roomSyncChannel);
     clearRealtimeChannelState('room');
@@ -8452,6 +9066,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     roleSyncTimer = null;
     cancelAllRealtimeRecovery();
     Media.reset();
+    Iso.reset();
     currentRoomId = null;
     currentSceneId = null;
     currentRole = null;
