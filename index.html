@@ -3925,6 +3925,40 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   let selectedEl = null;
   const selectedTokenOutlines = new Map();
   let selectedTokenOutlineRaf = 0;
+  let selectedTokenOutlineFilter = null;
+  function ensureSelectedTokenOutlineFilter() {
+    if (selectedTokenOutlineFilter) return selectedTokenOutlineFilter;
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;';
+    const defs = document.createElementNS(ns, 'defs');
+    const filter = document.createElementNS(ns, 'filter');
+    filter.setAttribute('id', 'selectedTokenOutlineFilter');
+    filter.setAttribute('x', '-30%'); filter.setAttribute('y', '-30%');
+    filter.setAttribute('width', '160%'); filter.setAttribute('height', '160%');
+    const morphology = document.createElementNS(ns, 'feMorphology');
+    morphology.setAttribute('in', 'SourceAlpha');
+    morphology.setAttribute('operator', 'dilate');
+    morphology.setAttribute('radius', '2');
+    morphology.setAttribute('result', 'expandedAlpha');
+    const edge = document.createElementNS(ns, 'feComposite');
+    edge.setAttribute('in', 'expandedAlpha');
+    edge.setAttribute('in2', 'SourceAlpha');
+    edge.setAttribute('operator', 'out');
+    edge.setAttribute('result', 'outlineAlpha');
+    const flood = document.createElementNS(ns, 'feFlood');
+    flood.setAttribute('flood-color', getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#a855f7');
+    flood.setAttribute('result', 'outlineColor');
+    const colorize = document.createElementNS(ns, 'feComposite');
+    colorize.setAttribute('in', 'outlineColor');
+    colorize.setAttribute('in2', 'outlineAlpha');
+    colorize.setAttribute('operator', 'in');
+    filter.append(morphology, edge, flood, colorize);
+    defs.appendChild(filter); svg.appendChild(defs); document.body.appendChild(svg);
+    selectedTokenOutlineFilter = filter;
+    return filter;
+  }
   function updateSelectedTokenOutlines() {
     selectedTokenOutlineRaf = 0;
     const ids = new Set(selectedTokenIds);
@@ -3936,10 +3970,11 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       active.add(id);
       let outline = selectedTokenOutlines.get(id);
       if (!outline) {
+        ensureSelectedTokenOutlineFilter();
         outline = document.createElement('img');
         outline.setAttribute('aria-hidden', 'true');
         outline.draggable = false;
-        outline.style.cssText = 'position:fixed;pointer-events:none;z-index:55000;object-fit:fill;filter:drop-shadow(1.5px 0 0 var(--accent)) drop-shadow(-1.5px 0 0 var(--accent)) drop-shadow(0 1.5px 0 var(--accent)) drop-shadow(0 -1.5px 0 var(--accent)) drop-shadow(1px 1px 0 var(--accent)) drop-shadow(-1px 1px 0 var(--accent)) drop-shadow(1px -1px 0 var(--accent)) drop-shadow(-1px -1px 0 var(--accent)) drop-shadow(0 0 4px var(--accent));';
+        outline.style.cssText = 'position:fixed;pointer-events:none;z-index:55000;object-fit:fill;filter:url(#selectedTokenOutlineFilter);';
         document.body.appendChild(outline);
         selectedTokenOutlines.set(id, outline);
       }
