@@ -3923,14 +3923,55 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   }
 
   let selectedEl = null;
+  const selectedTokenOutlines = new Map();
+  let selectedTokenOutlineRaf = 0;
+  function updateSelectedTokenOutlines() {
+    selectedTokenOutlineRaf = 0;
+    const ids = new Set(selectedTokenIds);
+    if (selectedEl && selectedEl.classList.contains('token')) ids.add(selectedEl.dataset.id);
+    const active = new Set();
+    ids.forEach((id) => {
+      const token = tokenEls.get(id);
+      if (!token || !token.isConnected || token.style.display === 'none' || token.style.visibility === 'hidden') return;
+      active.add(id);
+      let outline = selectedTokenOutlines.get(id);
+      if (!outline) {
+        outline = document.createElement('div');
+        outline.setAttribute('aria-hidden', 'true');
+        outline.style.cssText = 'position:fixed;pointer-events:none;z-index:55000;box-sizing:border-box;border:2px solid var(--accent);border-radius:3px;box-shadow:0 0 5px var(--accent),0 0 11px rgba(157,78,223,.9);';
+        document.body.appendChild(outline);
+        selectedTokenOutlines.set(id, outline);
+      }
+      const r = token.getBoundingClientRect();
+      outline.style.left = r.left + 'px';
+      outline.style.top = r.top + 'px';
+      outline.style.width = r.width + 'px';
+      outline.style.height = r.height + 'px';
+      outline.style.display = r.width > 0 && r.height > 0 ? 'block' : 'none';
+    });
+    selectedTokenOutlines.forEach((outline, id) => {
+      if (!active.has(id)) { outline.remove(); selectedTokenOutlines.delete(id); }
+    });
+    if (active.size) selectedTokenOutlineRaf = requestAnimationFrame(updateSelectedTokenOutlines);
+  }
+  function refreshSelectedTokenOutlines() {
+    if (selectedTokenOutlineRaf) cancelAnimationFrame(selectedTokenOutlineRaf);
+    selectedTokenOutlineRaf = 0;
+    selectedTokenOutlines.forEach((outline) => outline.remove());
+    selectedTokenOutlines.clear();
+    const hasToken = (selectedEl && selectedEl.classList.contains('token')) || selectedTokenIds.size > 0;
+    if (hasToken) selectedTokenOutlineRaf = requestAnimationFrame(updateSelectedTokenOutlines);
+  }
   function selectElement(el) {
     if (selectedEl && selectedEl !== el) selectedEl.classList.remove('selected');
     el.classList.add('selected');
     selectedEl = el;
+    refreshSelectedTokenOutlines();
   }
   function deselectAll() {
     if (selectedEl) selectedEl.classList.remove('selected');
     selectedEl = null;
+    refreshSelectedTokenOutlines();
   }
 
   // Seleção múltipla por área: segure Ctrl e arraste sobre o tabuleiro.
@@ -3944,6 +3985,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   function clearTokenMultiSelection() {
     selectedTokenIds.forEach(id => tokenEls.get(id)?.classList.remove('multi-selected'));
     selectedTokenIds.clear();
+    refreshSelectedTokenOutlines();
   }
 
   boardWrap.addEventListener('pointerdown', (e) => {
@@ -3995,6 +4037,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     });
     if (selectedEl) selectedEl.classList.remove('selected');
     selectedEl = null;
+    refreshSelectedTokenOutlines();
   }
   boardWrap.addEventListener('pointerup', finishTokenBoxSelection, true);
   boardWrap.addEventListener('pointercancel', finishTokenBoxSelection, true);
