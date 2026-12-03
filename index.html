@@ -6534,6 +6534,74 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     }, 180);
   }
 
+
+  // Atalhos de teclado para tokens selecionados.
+  document.addEventListener('keydown', async (e) => {
+    if (currentRole !== 'mestre' || currentTool !== 'select') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const target = e.target;
+    if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+    if (document.querySelector('#contextMenu.open, .modal:not(.hidden), .overlay:not(.hidden)')) return;
+
+    const ids = selectedTokenIds.size
+      ? Array.from(selectedTokenIds)
+      : (selectedEl && selectedEl.dataset.type === 'token' ? [selectedEl.dataset.id] : []);
+    if (!ids.length) return;
+    const tokens = ids.map(id => tokenData.get(id)).filter(Boolean);
+    if (!tokens.length) return;
+
+    const key = e.key;
+    const number = key === '0' ? 0 : (/^[1-9]$/.test(key) ? Number(key) : null);
+    if (number !== null) {
+      const eligible = tokens.filter(tok => number === 0 || (tok.states || []).length >= number);
+      if (!eligible.length) return;
+      e.preventDefault();
+      for (const tok of eligible) {
+        const { error } = await sb.rpc('set_active_state', {
+          p_user_id: currentUserId, p_token_id: tok.id, p_state: number
+        });
+        if (!error) {
+          tok.active_state = number;
+          upsertTokenEl(tok);
+        } else console.error('Não foi possível mudar o estado do token:', error);
+      }
+      return;
+    }
+
+    if (key.toLowerCase() === 'f') {
+      e.preventDefault();
+      tokens.forEach(tok => applyTokenProps({ flip_x: !tok.flip_x }, tok.id));
+      return;
+    }
+
+    if (key === 'ArrowUp' || key === 'ArrowDown') {
+      e.preventDefault();
+      const front = key === 'ArrowUp';
+      for (const tok of tokens) {
+        if (Iso.moveTokenDepth(tok.id, front)) continue;
+        setLayer('token', tok.id, (tok.z || 0) + (front ? 1 : -1));
+      }
+      return;
+    }
+
+    if (key === '+' || key === '=' || key === 'Add') {
+      e.preventDefault();
+      tokens.forEach(tok => {
+        const size = Math.min(4096, Math.max(8, (Number(tok.size) || 64) * 1.05));
+        applyTokenProps({ size: Math.min(4096, Math.round(size * 100) / 100) }, tok.id);
+      });
+      return;
+    }
+
+    if (key === '-' || key === '_' || key === 'Subtract') {
+      e.preventDefault();
+      tokens.forEach(tok => {
+        const size = Math.max(8, (Number(tok.size) || 64) / 1.05);
+        applyTokenProps({ size: Math.max(8, Math.round(size * 100) / 100) }, tok.id);
+      });
+    }
+  });
+
   tpName.addEventListener('input', () => { const v = tpName.value.trim(); tpTitle.textContent = v || 'Propriedades'; applyTokenProps({ name: v || null }); });
   tpTint.addEventListener('input', () => { tpTintAmtVal.textContent = tpTintAmt.value + '%'; applyTokenProps({ tint: tpTint.value }); });
   tpTintAmt.addEventListener('input', () => {
