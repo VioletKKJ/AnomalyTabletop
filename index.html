@@ -3936,18 +3936,30 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       active.add(id);
       let outline = selectedTokenOutlines.get(id);
       if (!outline) {
-        outline = document.createElement('div');
+        outline = document.createElement('img');
         outline.setAttribute('aria-hidden', 'true');
-        outline.style.cssText = 'position:fixed;pointer-events:none;z-index:55000;box-sizing:border-box;border:2px solid var(--accent);border-radius:3px;box-shadow:0 0 5px var(--accent),0 0 11px rgba(157,78,223,.9);';
+        outline.draggable = false;
+        outline.style.cssText = 'position:fixed;pointer-events:none;z-index:55000;object-fit:fill;filter:drop-shadow(1.5px 0 0 var(--accent)) drop-shadow(-1.5px 0 0 var(--accent)) drop-shadow(0 1.5px 0 var(--accent)) drop-shadow(0 -1.5px 0 var(--accent)) drop-shadow(1px 1px 0 var(--accent)) drop-shadow(-1px 1px 0 var(--accent)) drop-shadow(1px -1px 0 var(--accent)) drop-shadow(-1px -1px 0 var(--accent)) drop-shadow(0 0 4px var(--accent));';
         document.body.appendChild(outline);
         selectedTokenOutlines.set(id, outline);
       }
+      const tok = tokenData.get(id);
+      const url = tok ? imageForToken(tok) : '';
+      const cleanUrl = url ? url.replace(/^http:\/\//, 'https://') : '';
+      if (cleanUrl && !isVideoUrl(cleanUrl) && outline.dataset.src !== cleanUrl) {
+        outline.src = cleanUrl;
+        outline.dataset.src = cleanUrl;
+      }
       const r = token.getBoundingClientRect();
-      outline.style.left = r.left + 'px';
-      outline.style.top = r.top + 'px';
-      outline.style.width = r.width + 'px';
-      outline.style.height = r.height + 'px';
-      outline.style.display = r.width > 0 && r.height > 0 ? 'block' : 'none';
+      const w = token.offsetWidth * scale;
+      const h = token.offsetHeight * scale;
+      outline.style.left = (r.left + r.width / 2 - w / 2) + 'px';
+      outline.style.top = (r.top + r.height / 2 - h / 2) + 'px';
+      outline.style.width = w + 'px';
+      outline.style.height = h + 'px';
+      outline.style.transformOrigin = 'center center';
+      outline.style.transform = `rotate(${tok?.rotation || 0}deg) scaleX(${tok?.flip_x ? -1 : 1})`;
+      outline.style.display = cleanUrl && !isVideoUrl(cleanUrl) && r.width > 0 && r.height > 0 ? 'block' : 'none';
     });
     selectedTokenOutlines.forEach((outline, id) => {
       if (!active.has(id)) { outline.remove(); selectedTokenOutlines.delete(id); }
