@@ -1847,7 +1847,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     <label class="ipCheck"><input type="checkbox" id="ipFlip"> Espelhar</label>
     <div class="ipSep">Quando um token passar atrás</div>
     <select id="ipFx"><option value="none">Nenhum efeito</option><option value="fade">Reduzir a opacidade do Prop</option><option value="hide">Ocultar o token</option></select>
-    <div id="ipFadeBox"><label class="ipLabel" for="ipFade">Opacidade ao cobrir <span id="ipFadeVal"></span></label><input type="range" id="ipFade" min="5" max="90" step="5" style="width:100%"></div>
+    <div id="ipFadeBox"><label class="ipLabel" for="ipFade">Opacidade ao cobrir <span id="ipFadeVal"></span></label><input type="range" id="ipFade" min="0" max="90" step="5" style="width:100%"></div>
     <div id="ipOvBox"><button id="ipOvReset" type="button">Área de sobreposição = imagem inteira</button></div>
     <label class="ipCheck"><input type="checkbox" id="ipHidden"> Oculto (não renderiza nem intercepta cliques)</label>
     <label class="ipCheck"><input type="checkbox" id="ipLocked"> Travado (não move nem edita)</label>
@@ -2384,7 +2384,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       flip: r.flip === true || r.flip === 'true',
       depth: Math.round(isoNum(r.depth, -9999, 9999, 0)), auto: !(r.auto === false || r.auto === 'false'),
       vh: isoNum(r.vh, 0, 2000, 0), ay: isoNum(r.ay, 0, 1, 1), op: isoNum(r.op, 0.05, 1, 1),
-      fx: ISO_FX.indexOf(r.fx) >= 0 ? r.fx : 'none', fade: isoNum(r.fade, 0.05, 0.95, 0.35),
+      fx: ISO_FX.indexOf(r.fx) >= 0 ? r.fx : 'none', fade: isoNum(r.fade, 0, 0.95, 0.35),
       ov: { x: ox, y: oy, w: Math.max(0.02, ow), h: Math.max(0.02, oh) },
       hidden: r.hidden === true || r.hidden === 'true', locked: r.locked === true || r.locked === 'true',
       n: Math.round(isoNum(r.n, 0, 1e14, 0))
