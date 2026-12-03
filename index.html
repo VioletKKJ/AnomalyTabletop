@@ -2401,7 +2401,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     out.enabled = raw.enabled === true || raw.enabled === 'true';
     if (Array.isArray(raw.props)) {
       const seen = new Set();
-      raw.props.slice(0, 250).forEach((p) => { const c = isoCleanProp(p); if (c && !seen.has(c.id)) { seen.add(c.id); out.props.push(c); } });
+      raw.props.forEach((p) => { const c = isoCleanProp(p); if (c && !seen.has(c.id)) { seen.add(c.id); out.props.push(c); } });
     }
     if (raw.tokens && typeof raw.tokens === 'object') {
       Object.keys(raw.tokens).slice(0, 600).forEach((id) => { if (/^[\w-]{1,64}$/.test(id)) { const c = isoCleanTok(raw.tokens[id]); if (c) out.tokens[id] = c; } });
