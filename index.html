@@ -1073,6 +1073,13 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   #isoPanel .ipRow button { min-height: 30px; padding: 4px 9px; }
   #isoPanel .ipCheck { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--text); }
   #isoPanel .ipSep, #tokenPropsPanel .ipSep { margin: 14px 0 6px; padding-top: 10px; border-top: 1px solid var(--panel-border); font-size: 10px; font-weight: 700; letter-spacing: .9px; text-transform: uppercase; color: var(--text-dim); }
+  #isoPanel .ipStates { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin-top:7px; }
+  #isoPanel .ipStateItem { position:relative; min-width:0; }
+  #isoPanel .ipStateThumb { width:100%; aspect-ratio:1; padding:0; overflow:hidden; border:2px solid var(--panel-border); border-radius:8px; background:#111 center/contain no-repeat; cursor:pointer; }
+  #isoPanel .ipStateThumb.active { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+  #isoPanel .ipStateThumb img, #isoPanel .ipStateThumb video { width:100%; height:100%; object-fit:contain; display:block; }
+  #isoPanel .ipStateLabel { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center; font-size:10px; color:var(--text-dim); margin-top:3px; }
+  #isoPanel .ipStateRemove { position:absolute; right:-4px; top:-5px; width:19px; height:19px; padding:0; border-radius:50%; background:var(--danger); color:white; border:1px solid var(--panel); font-size:12px; line-height:17px; }
   #isoPanel .ipActions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--panel-border); }
   #isoPanel .ipActions button, #isoPanel #ipOvReset { justify-content: center; }
   #isoPanel #ipOvReset { width: 100%; margin-top: 8px; }
@@ -1845,6 +1852,10 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     <label class="ipLabel" for="ipRot">Rotação</label>
     <div class="ipRow"><input type="range" id="ipRot" min="0" max="359" step="1"><input type="number" class="ipNum" id="ipRotNum" min="0" max="359"></div>
     <label class="ipCheck"><input type="checkbox" id="ipFlip"> Espelhar</label>
+    <div class="ipSep">Estados</div>
+    <div id="ipStates" class="ipStates"></div>
+    <button id="ipAddState" type="button" style="width:100%;margin-top:6px;">+ Adicionar estado</button>
+    <input type="file" id="ipStateFile" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" class="hidden">
     <div class="ipSep">Quando um token passar atrás</div>
     <select id="ipFx"><option value="none">Nenhum efeito</option><option value="fade">Reduzir a opacidade do Prop</option><option value="hide">Ocultar o token</option></select>
     <div id="ipFadeBox"><label class="ipLabel" for="ipFade">Opacidade ao cobrir <span id="ipFadeVal"></span></label><input type="range" id="ipFade" min="0" max="90" step="5" style="width:100%"></div>
@@ -2374,11 +2385,13 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     if (!r || typeof r !== 'object') return null;
     const id = String(r.id || ''), src = isoUrl(r.src);
     if (!/^[\w-]{1,64}$/.test(id) || !src) return null;
+    const states = Array.isArray(r.states) ? r.states.slice(0, 20).map(isoUrl).filter(Boolean) : [];
+    const active_state = Math.round(isoNum(r.active_state, 0, states.length, 0));
     const o = (r.ov && typeof r.ov === 'object') ? r.ov : {};
     const ox = isoNum(o.x, 0, 0.98, 0), oy = isoNum(o.y, 0, 0.98, 0);
     const ow = Math.min(isoNum(o.w, 0.02, 1, 1), 1 - ox), oh = Math.min(isoNum(o.h, 0.02, 1, 1), 1 - oy);
     return {
-      id, src, name: String(r.name || '').slice(0, 60),
+      id, src, states, active_state, name: String(r.name || '').slice(0, 60),
       x: isoNum(r.x, -1e6, 1e6, 0), y: isoNum(r.y, -1e6, 1e6, 0),
       size: isoNum(r.size, 8, 4096, 256), rot: ((Math.round(isoNum(r.rot, -1e5, 1e5, 0)) % 360) + 360) % 360,
       flip: r.flip === true || r.flip === 'true',
@@ -8594,7 +8607,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       anchor: $('ipAnchor'), anchorVal: $('ipAnchorVal'), vh: $('ipVH'), vhNum: $('ipVHNum'), op: $('ipOp'), opVal: $('ipOpVal'),
       size: $('ipSize'), sizeNum: $('ipSizeNum'), rot: $('ipRot'), rotNum: $('ipRotNum'), flip: $('ipFlip'),
       fx: $('ipFx'), fadeBox: $('ipFadeBox'), fade: $('ipFade'), fadeVal: $('ipFadeVal'), ovBox: $('ipOvBox'), ovReset: $('ipOvReset'),
-      hidden: $('ipHidden'), locked: $('ipLocked'), dup: $('ipDup'), del: $('ipDel')
+      hidden: $('ipHidden'), locked: $('ipLocked'), dup: $('ipDup'), del: $('ipDel'),
+      states: $('ipStates'), addState: $('ipAddState'), stateFile: $('ipStateFile')
     };
     const tk = { box: $('tpIso'), layer: $('tpIsoLayer'), auto: $('tpIsoAuto'), feet: $('tpIsoFeet'), feetVal: $('tpIsoFeetVal'), noFx: $('tpIsoNoFx') };
     const els = new Map();
@@ -8605,6 +8619,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     const isMaster = () => currentRole === 'mestre';
     const cfg = () => { if (!gridConfig.iso) gridConfig.iso = normalizeIso(null); return gridConfig.iso; };
     const propById = (id) => cfg().props.find((p) => p.id === id);
+    const propImageUrl = (p) => p && p.active_state > 0 && p.states[p.active_state - 1] ? p.states[p.active_state - 1] : (p ? p.src : '');
     const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const TOK_DEF = { layer: 0, auto: true, feet: 1, noFx: false };
 
@@ -8657,8 +8672,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     }
     function applyProp(p, el) {
       const r = el._r;
-      renderPieceContent(r.c, p.src);
-      updateDimensions(el, p.src, p.size);
+      const activeUrl = propImageUrl(p);
+      renderPieceContent(r.c, activeUrl);
+      updateDimensions(el, activeUrl, p.size);
       el.style.left = p.x + 'px';
       el.style.top = (p.y - p.vh) + 'px';
       el.style.transform = 'rotate(' + p.rot + 'deg) scaleX(' + (p.flip ? -1 : 1) + ')';
@@ -8768,12 +8784,46 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         listEl.appendChild(row);
       });
     }
+    function renderPropStates(p) {
+      f.states.innerHTML = '';
+      [p.src, ...(p.states || [])].forEach((url, idx) => {
+        const item = document.createElement('div'); item.className = 'ipStateItem';
+        const thumb = document.createElement('button'); thumb.type = 'button';
+        thumb.className = 'ipStateThumb' + ((p.active_state || 0) === idx ? ' active' : '');
+        thumb.title = idx === 0 ? 'Imagem original' : 'Estado ' + idx;
+        const clean = url.replace(/^http:\/\//, 'https://');
+        if (isVideoUrl(clean)) {
+          const video = document.createElement('video'); video.src = clean; video.muted = true; video.loop = true; video.autoplay = true; video.playsInline = true; video.preload = 'metadata'; thumb.appendChild(video);
+        } else {
+          const img = document.createElement('img'); img.src = clean; img.alt = idx === 0 ? 'Imagem original' : 'Estado ' + idx; thumb.appendChild(img);
+        }
+        thumb.addEventListener('click', () => { updateProp(p.id, { active_state: idx }); fillForm(); });
+        item.appendChild(thumb);
+        const label = document.createElement('span'); label.className = 'ipStateLabel'; label.textContent = idx === 0 ? 'Original' : 'Estado ' + idx; item.appendChild(label);
+        if (idx > 0) {
+          const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'ipStateRemove'; remove.textContent = '×'; remove.title = 'Remover este estado';
+          remove.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const current = propById(p.id); if (!current) return;
+            const nextStates = current.states.slice(); nextStates.splice(idx - 1, 1);
+            let nextActive = current.active_state;
+            if (nextActive === idx) nextActive = 0; else if (nextActive > idx) nextActive--;
+            updateProp(p.id, { states: nextStates, active_state: nextActive }); fillForm();
+          });
+          item.appendChild(remove);
+        }
+        f.states.appendChild(item);
+      });
+      f.addState.disabled = (p.states || []).length >= 20;
+      f.addState.title = f.addState.disabled ? 'Limite de 20 estados alternativos' : 'Adicionar uma imagem ou animação como novo estado';
+    }
     function fillForm() {
       const p = selId && propById(selId);
       form.classList.toggle('hidden', !p);
       if (!p) return;
       const set = (inp, v) => { if (String(inp.value) !== String(v) && document.activeElement !== inp) inp.value = v; };
       set(f.name, p.name); set(f.depth, p.depth); f.auto.checked = p.auto;
+      renderPropStates(p);
       set(f.anchor, Math.round(p.ay * 100)); f.anchorVal.textContent = Math.round(p.ay * 100) + '%';
       set(f.vh, Math.round(p.vh)); set(f.vhNum, Math.round(p.vh));
       set(f.op, Math.round(p.op * 100)); f.opVal.textContent = Math.round(p.op * 100) + '%';
@@ -8786,6 +8836,33 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       f.hidden.checked = p.hidden; f.locked.checked = p.locked;
     }
     const upd = (patch) => { if (selId) updateProp(selId, patch); };
+    f.addState.addEventListener('click', () => { f.stateFile.value = ''; f.stateFile.click(); });
+    f.stateFile.addEventListener('change', async (e) => {
+      const file = e.target.files[0], propId = selId;
+      f.stateFile.value = '';
+      if (!file || !propId) return;
+      const current = propById(propId);
+      if (!current || current.states.length >= 20) { alert('Este Prop já atingiu o limite de 20 estados alternativos.'); return; }
+      try {
+        const addStateUrl = async (url) => {
+          const latest = propById(propId); if (!latest) return;
+          const states = (latest.states || []).slice();
+          if (states.length >= 20) { alert('Limite de 20 estados alternativos atingido.'); return; }
+          states.push(url);
+          updateProp(propId, { states, active_state: states.length });
+          if (selId === propId) fillForm();
+        };
+        if (await isAnimatedOrVideoFile(file)) {
+          await addStateUrl(await uploadFileBlob(file, 'props', file.name));
+        } else {
+          const raw = await fileToDataURL(file);
+          openImageCompressionModal(raw, 'prop', async (blob) => {
+            try { await addStateUrl(await uploadFileBlob(blob, 'props')); }
+            catch (err) { alert('Erro ao adicionar estado: ' + err.message); }
+          });
+        }
+      } catch (err) { alert('Erro ao adicionar estado: ' + err.message); }
+    });
     f.name.addEventListener('input', () => upd({ name: f.name.value.trim() }));
     f.depth.addEventListener('change', () => { upd({ depth: parseInt(f.depth.value, 10) || 0 }); fillForm(); });
     f.front.addEventListener('click', () => { const p = propById(selId); if (!p) return; const m = Math.max.apply(null, cfg().props.filter((x) => x.id !== p.id).map((x) => x.depth).concat([p.depth - 1])); upd({ depth: m + 1 }); fillForm(); });
@@ -8820,7 +8897,16 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     }
     f.del.addEventListener('click', deleteSelected);
     document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Delete' || !toolOn || !selId) return;
+      if (!toolOn || !selId || !isMaster()) return;
+      const active = document.activeElement;
+      if (active && /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName)) return;
+      if (/^[0-9]$/.test(e.key)) {
+        const p = propById(selId); if (!p) return;
+        const index = e.key === '0' ? 0 : Number(e.key);
+        if (index <= (p.states || []).length) { e.preventDefault(); updateProp(p.id, { active_state: index }); fillForm(); }
+        return;
+      }
+      if (e.key !== 'Delete') return;
       const a = document.activeElement; if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return;
       deleteSelected();
     });
