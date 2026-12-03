@@ -4786,6 +4786,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     if (!contextTarget) return;
     const { type, id } = contextTarget;
     closeContextMenu();
+    if (type === 'token' && Iso.moveTokenDepth(id, true)) return;
     setLayer(type, id, topLayerZ(type === 'token' ? tokenData : mapPieceData, id));
   });
 
@@ -4793,6 +4794,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     if (!contextTarget) return;
     const { type, id } = contextTarget;
     closeContextMenu();
+    if (type === 'token' && Iso.moveTokenDepth(id, false)) return;
     setLayer(type, id, bottomLayerZ(type === 'token' ? tokenData : mapPieceData, id));
   });
 
@@ -8743,6 +8745,23 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       if (c) cfg().tokens[id] = c; else delete cfg().tokens[id];
       queuePatch('t', id, c || TOK_DEF); persistSoon(); sigLast = '';
     }
+    function moveTokenDepth(id, front) {
+      if (!isoOn() || !isMaster() || !tokenData.has(id)) return false;
+      const depths = cfg().props.map((p) => p.depth);
+      tokenData.forEach((tok, tokenId) => {
+        if (tokenId === id) return;
+        depths.push(Object.assign({}, TOK_DEF, cfg().tokens[tokenId]).layer);
+      });
+      const current = Object.assign({}, TOK_DEF, cfg().tokens[id]);
+      const edge = front ? Math.max.apply(null, depths.concat([current.layer])) : Math.min.apply(null, depths.concat([current.layer]));
+      const layer = front ? Math.min(9999, edge + 1) : Math.max(-9999, edge - 1);
+      const c = isoCleanTok(Object.assign({}, current, { layer }));
+      if (c) cfg().tokens[id] = c; else delete cfg().tokens[id];
+      queuePatch('t', id, c || TOK_DEF);
+      persistSoon(); sigLast = '';
+      if (propsTokenId === id) fillToken(id);
+      return true;
+    }
     tk.layer.addEventListener('change', () => patchToken({ layer: parseInt(tk.layer.value, 10) || 0 }));
     tk.auto.addEventListener('change', () => patchToken({ auto: tk.auto.checked }));
     tk.feet.addEventListener('input', () => { tk.feetVal.textContent = tk.feet.value + '%'; patchToken({ feet: tk.feet.value / 100 }); });
@@ -8858,7 +8877,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       clearTimeout(persistTimer); persistTimer = null; pend.clear();
     }
     refreshUI();
-    return { sync, clear, reset, closeTool, refreshUI, fillToken, onPatch };
+    return { sync, clear, reset, closeTool, refreshUI, fillToken, onPatch, moveTokenDepth };
   })();
 
   function setupRoomSyncChannel(roomId) {
