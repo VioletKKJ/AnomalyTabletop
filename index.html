@@ -4149,9 +4149,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       100%{opacity:1;transform:translateY(0) scale(1)}
     }
     @keyframes vttPanelPop{
-      0%{opacity:0;transform:translateY(7px) scale(.97)}
-      70%{opacity:1;transform:translateY(-1px) scale(1.005)}
-      100%{opacity:1;transform:translateY(0) scale(1)}
+      0%{opacity:0;filter:blur(3px)}
+      70%{opacity:1;filter:blur(.3px)}
+      100%{opacity:1;filter:blur(0)}
     }
     @keyframes vttTabReveal{
       from{opacity:0;transform:translateY(4px)}
