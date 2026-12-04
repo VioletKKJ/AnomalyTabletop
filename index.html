@@ -4048,6 +4048,22 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     refreshSelectedTokenOutlines();
   }
 
+  // Um clique no espaço vazio limpa a seleção múltipla de tokens.
+  // Ctrl continua reservado para iniciar/estender a seleção por área.
+  boardWrap.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || currentTool !== 'select') return;
+    if (document.body.classList.contains('iso-props-tool') ||
+        document.body.classList.contains('wall-editor-active') ||
+        document.body.classList.contains('fog-editor-active') ||
+        document.body.classList.contains('light-editor-active') ||
+        document.body.classList.contains('map-editor-active')) return;
+    const target = e.target instanceof Element ? e.target : e.target && e.target.parentElement;
+    const token = target && target.closest('.token');
+    if (token && tokenHasOpaquePixelAt(token, e.clientX, e.clientY)) return;
+    if (selectedTokenIds.size) clearTokenMultiSelection();
+    if (selectedEl && selectedEl.classList.contains('token')) deselectAll();
+  }, true);
+
   boardWrap.addEventListener('pointerdown', (e) => {
     if (!e.ctrlKey || e.button !== 0 || currentTool !== 'select') return;
     // Ctrl sobre um token continua permitindo arrastá-lo; a caixa só começa no espaço vazio.
@@ -6654,17 +6670,19 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     if (!tokens.length) return;
 
     const key = e.key;
-    const number = key === '0' ? 0 : (/^[1-9]$/.test(key) ? Number(key) : null);
+    const number = /^[0-9]$/.test(key) ? Number(key) : null;
     if (number !== null) {
-      const eligible = tokens.filter(tok => number === 0 || (tok.states || []).length >= number);
+      // 1 = imagem original; 2-9 = estados 1-8; 0 = estado 9 (10ª imagem).
+      const stateIndex = number === 1 ? 0 : (number === 0 ? 9 : number - 1);
+      const eligible = tokens.filter(tok => stateIndex === 0 || (tok.states || []).length >= stateIndex);
       if (!eligible.length) return;
       e.preventDefault();
       for (const tok of eligible) {
         const { error } = await sb.rpc('set_active_state', {
-          p_user_id: currentUserId, p_token_id: tok.id, p_state: number
+          p_user_id: currentUserId, p_token_id: tok.id, p_state: stateIndex
         });
         if (!error) {
-          tok.active_state = number;
+          tok.active_state = stateIndex;
           upsertTokenEl(tok);
         } else console.error('Não foi possível mudar o estado do token:', error);
       }
@@ -8902,7 +8920,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       if (active && /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName)) return;
       if (/^[0-9]$/.test(e.key)) {
         const p = propById(selId); if (!p) return;
-        const index = e.key === '0' ? 0 : Number(e.key);
+        // 1 = imagem original; 2-9 = estados 1-8; 0 = estado 9 (10ª imagem).
+        const index = e.key === '1' ? 0 : (e.key === '0' ? 9 : Number(e.key) - 1);
         if (index <= (p.states || []).length) { e.preventDefault(); updateProp(p.id, { active_state: index }); fillForm(); }
         return;
       }
