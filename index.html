@@ -2199,6 +2199,70 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   let currentUserId = null;
   let currentRoomId = null;
   let currentSceneId = null;
+
+  // Histórico local do mestre, separado por cena e limitado às últimas 100 ações.
+  const editHistory = { undo: [], redo: [], limit: 100, busy: false };
+  let historyUndoBtn = null, historyRedoBtn = null;
+  function refreshHistoryButtons() {
+    if (historyUndoBtn) historyUndoBtn.disabled = !editHistory.undo.length || editHistory.busy;
+    if (historyRedoBtn) historyRedoBtn.disabled = !editHistory.redo.length || editHistory.busy;
+  }
+  function clearEditHistory() {
+    editHistory.undo.length = 0; editHistory.redo.length = 0;
+    refreshHistoryButtons();
+  }
+  function recordEdit(label, undo, redo, mergeKey) {
+    if (currentRole !== 'mestre' || !currentSceneId || editHistory.busy) return;
+    const entry = { sceneId: currentSceneId, label, undo, redo, mergeKey: mergeKey || null, at: Date.now() };
+    const last = editHistory.undo[editHistory.undo.length - 1];
+    if (mergeKey && last && last.mergeKey === mergeKey && last.sceneId === currentSceneId && entry.at - last.at < 700) {
+      last.redo = redo; last.at = entry.at; last.label = label;
+    } else {
+      editHistory.undo.push(entry);
+      if (editHistory.undo.length > editHistory.limit) editHistory.undo.shift();
+    }
+    editHistory.redo.length = 0;
+    refreshHistoryButtons();
+  }
+  async function runEditHistory(direction) {
+    if (currentRole !== 'mestre' || editHistory.busy) return;
+    const from = direction === 'undo' ? editHistory.undo : editHistory.redo;
+    const to = direction === 'undo' ? editHistory.redo : editHistory.undo;
+    const entry = from[from.length - 1];
+    if (!entry || entry.sceneId !== currentSceneId) return;
+    editHistory.busy = true; refreshHistoryButtons();
+    try { await entry[direction](); from.pop(); to.push(entry); }
+    catch (err) { console.error('Falha no histórico:', err); alert('Não foi possível executar esta ação. Tente novamente.'); }
+    finally { editHistory.busy = false; refreshHistoryButtons(); }
+  }
+  function installHistoryControls() {
+    const bar = document.getElementById('topBar');
+    if (!bar || bar.querySelector('#historyControls')) return;
+    const group = document.createElement('div');
+    group.id = 'historyControls';
+    group.style.cssText = 'display:flex;align-items:center;gap:3px;margin-left:3px;padding-left:5px;border-left:1px solid rgba(255,255,255,.12);';
+    historyUndoBtn = document.createElement('button');
+    historyUndoBtn.type = 'button'; historyUndoBtn.textContent = '↶'; historyUndoBtn.title = 'Desfazer (Ctrl+Z)';
+    historyRedoBtn = document.createElement('button');
+    historyRedoBtn.type = 'button'; historyRedoBtn.textContent = '↷'; historyRedoBtn.title = 'Refazer (Ctrl+Shift+Z ou Ctrl+Y)';
+    [historyUndoBtn, historyRedoBtn].forEach(btn => { btn.style.cssText = 'width:32px;min-width:32px;height:32px;min-height:32px;padding:0;justify-content:center;font-size:20px;background:transparent;color:#d7d2e0;'; });
+    historyUndoBtn.addEventListener('click', () => runEditHistory('undo'));
+    historyRedoBtn.addEventListener('click', () => runEditHistory('redo'));
+    group.append(historyUndoBtn, historyRedoBtn);
+    const zoom = bar.querySelector('.zoomGroup');
+    bar.insertBefore(group, zoom || null);
+    refreshHistoryButtons();
+  }
+  installHistoryControls();
+  document.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const target = e.target;
+    if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+    if (document.querySelector('.modal:not(.hidden), .overlay:not(.hidden), #contextMenu.open')) return;
+    const key = e.key.toLowerCase();
+    if (key === 'z') { e.preventDefault(); runEditHistory(e.shiftKey ? 'redo' : 'undo'); }
+    else if (key === 'y') { e.preventDefault(); runEditHistory('redo'); }
+  });
   let tokensChannel = null;
   let mapElementsChannel = null;
   let fogElementsChannel = null;
@@ -5404,6 +5468,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   applyBarState();
 
   async function loadSceneContent(sceneId) {
+    clearEditHistory();
     closeTokenProps();
     tokenEls.forEach(el => el.remove()); tokenEls.clear(); tokenData.clear();
     mapPieceEls.forEach(el => el.remove()); mapPieceEls.clear(); mapPieceData.clear();
@@ -6635,10 +6700,16 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   }
 
   // Aplica na hora (visual) e manda para o banco com um pequeno atraso, juntando as mudanças.
-  function applyTokenProps(patch, forId) {
+  function applyTokenProps(patch, forId, skipHistory) {
     const id = forId || propsTokenId;
     const tok = id && tokenData.get(id);
     if (!tok) return;
+    const before = {};
+    Object.keys(patch).forEach(k => { before[k] = tok[k]; });
+    if (!skipHistory) {
+      const after = Object.assign({}, patch);
+      recordEdit('Alterar token', () => applyTokenProps(before, id, true), () => applyTokenProps(after, id, true), 'token:' + id + ':' + Object.keys(patch).sort().join(','));
+    }
     Object.assign(tok, patch);
     tok._lockUntil = Date.now() + 900;
     upsertTokenEl(tok);
@@ -8715,8 +8786,14 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       });
     }
 
-    function updateProp(id, patch) {
+    function updateProp(id, patch, skipHistory) {
       const p = propById(id); if (!p) return;
+      const before = {};
+      Object.keys(patch).forEach(k => { before[k] = p[k] && typeof p[k] === 'object' ? JSON.parse(JSON.stringify(p[k])) : p[k]; });
+      if (!skipHistory) {
+        const after = JSON.parse(JSON.stringify(patch));
+        recordEdit('Alterar Prop', () => updateProp(id, before, true), () => updateProp(id, after, true), 'prop:' + id + ':' + Object.keys(patch).sort().join(','));
+      }
       const merged = isoCleanProp(Object.assign({}, p, patch, { id: p.id, n: p.n }));
       if (!merged) return;
       Object.assign(p, merged);
