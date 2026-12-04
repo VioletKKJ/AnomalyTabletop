@@ -1385,7 +1385,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   <!-- Barra Superior Flutuante Minimalista -->
   <header id="topBar">
     <div class="brandTitle">
-      <span id="connDot" title="Status da conexão"></span>
+      <span id="connDot" title="Status da conexão" role="status" aria-live="polite" aria-label="Status da conexão"></span>
       <h1 id="currentRoomTitle">Anomaly</h1>
       <span id="roleBadge" class="hidden"></span>
     </div>
@@ -2333,6 +2333,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     } else {
       connDot.title = 'Sem canais ativos';
     }
+    connDot.setAttribute('aria-label', connDot.title);
   }
   function updateRealtimeChannelState(name, status) {
     // CLOSED também é emitido ao remover um canal intencionalmente.
