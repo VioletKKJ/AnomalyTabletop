@@ -1083,7 +1083,12 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   #isoPanel .ipActions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--panel-border); }
   #isoPanel .ipActions button, #isoPanel #ipOvReset { justify-content: center; }
   #isoPanel #ipOvReset { width: 100%; margin-top: 8px; }
-  @media (max-width: 700px) { #isoPanel { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 55vh; } }
+  #isoPanel .isoDragHandle { display:none; }
+  @media (max-width: 700px) {
+    #isoPanel { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 55vh; overflow-y:auto; }
+    #isoPanel .isoHead { position: sticky; top: -12px; z-index: 2; margin: -12px -14px 6px; padding: 9px 14px 7px; background: rgba(26,28,36,.98); border-radius: 14px 14px 0 0; }
+    #isoPanel .isoDragHandle { display:block; flex:none; width:28px; height:5px; border-radius:5px; background:rgba(255,255,255,.48); margin-right:3px; touch-action:none; cursor:ns-resize; }
+  }
   #isoLibOverlay { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10, 11, 15, .8); backdrop-filter: blur(8px); }
   #isoLibGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; max-height: 50vh; overflow-y: auto; touch-action: pan-y; }
   #isoLibGrid .libCard { cursor: pointer; }
@@ -1830,7 +1835,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   </div>
 
 <div id="isoPanel" class="hidden mestre-only" role="dialog" aria-label="Props">
-  <div class="isoHead"><strong>Props</strong>
+  <div class="isoHead"><div class="isoDragHandle" id="isoPanelDrag" role="separator" aria-label="Arraste para ajustar a altura do menu"></div><strong>Props</strong>
     <label class="btn primary" title="Enviar uma imagem como Prop">+ Prop<input type="file" id="isoFileInp" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm"></label>
     <button id="isoLibBtn" type="button" title="Criar Prop a partir de uma imagem da biblioteca">Biblioteca</button>
     <button id="isoClose" type="button" title="Sair da ferramenta de Props" aria-label="Fechar"></button></div>
@@ -8824,6 +8829,28 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     const $ = (id) => document.getElementById(id);
     const modeBtn = $('isoModeBtn'), toolBtn = $('toolPropsBtn'), panel = $('isoPanel'), listEl = $('isoList'), form = $('isoForm');
     const fileInp = $('isoFileInp'), libBtn = $('isoLibBtn'), closeBtn = $('isoClose'), libOv = $('isoLibOverlay'), libGridEl = $('isoLibGrid'), libCancel = $('isoLibCancel');
+    const panelDrag = $('isoPanelDrag');
+    if (panelDrag) {
+      let dragStartY = 0, dragStartHeight = 0, draggingPanel = false;
+      panelDrag.addEventListener('pointerdown', (e) => {
+        if (!window.matchMedia('(max-width: 700px)').matches || e.button !== 0) return;
+        draggingPanel = true;
+        dragStartY = e.clientY;
+        dragStartHeight = panel.getBoundingClientRect().height;
+        try { panelDrag.setPointerCapture(e.pointerId); } catch (_) {}
+        e.preventDefault();
+      });
+      panelDrag.addEventListener('pointermove', (e) => {
+        if (!draggingPanel) return;
+        const minHeight = 52;
+        const maxHeight = Math.round(window.innerHeight * 0.55);
+        const nextHeight = Math.max(minHeight, Math.min(maxHeight, dragStartHeight - (e.clientY - dragStartY)));
+        panel.style.maxHeight = nextHeight + 'px';
+      });
+      const stopPanelDrag = () => { draggingPanel = false; };
+      panelDrag.addEventListener('pointerup', stopPanelDrag);
+      panelDrag.addEventListener('pointercancel', stopPanelDrag);
+    }
     const f = {
       name: $('ipName'), depth: $('ipDepth'), back: $('ipBack'), front: $('ipFront'), auto: $('ipAuto'),
       anchor: $('ipAnchor'), anchorVal: $('ipAnchorVal'), vh: $('ipVH'), vhNum: $('ipVHNum'), op: $('ipOp'), opVal: $('ipOpVal'),
