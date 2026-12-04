@@ -4128,14 +4128,12 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     <button type="button" data-action="flip" aria-label="Flipar token" title="Flipar">⇋</button>
     <button type="button" data-action="back" aria-label="Diminuir profundidade" title="Enviar para trás">↓</button>
     <button type="button" data-action="front" aria-label="Aumentar profundidade" title="Trazer para frente">↑</button>
-    <button type="button" data-action="smaller" aria-label="Diminuir tamanho" title="Diminuir tamanho">−</button>
-    <button type="button" data-action="larger" aria-label="Aumentar tamanho" title="Aumentar tamanho">+</button>
     <button type="button" data-action="prevState" aria-label="Estado anterior" title="Estado anterior">‹</button>
     <button type="button" data-action="nextState" aria-label="Próximo estado" title="Próximo estado">›</button>`;
   const quickStyle = document.createElement('style');
   quickStyle.textContent = `
-    #tokenQuickActions{position:fixed;z-index:60010;display:none;align-items:center;gap:4px;padding:5px;border:1px solid var(--panel-border);border-radius:12px;background:rgba(24,25,34,.96);box-shadow:0 6px 22px rgba(0,0,0,.48);backdrop-filter:blur(12px);transform:translateX(-50%);touch-action:manipulation}
-    #tokenQuickActions button{width:36px;height:36px;min-width:36px;padding:0;justify-content:center;border-radius:8px;font-size:18px;font-weight:700;color:var(--text);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08)}
+    #tokenQuickActions{position:fixed;z-index:60010;display:none;flex-direction:column;align-items:center;gap:5px;padding:0;border:0;background:transparent;box-shadow:none;backdrop-filter:none;transform:none;touch-action:manipulation}
+    #tokenQuickActions button{width:34px;height:34px;min-width:34px;padding:0;justify-content:center;border-radius:50%;font-size:17px;font-weight:700;color:var(--text);background:rgba(24,25,34,.94);border:1px solid var(--panel-border);box-shadow:0 3px 10px rgba(0,0,0,.42);backdrop-filter:blur(8px)}
     #tokenQuickActions button:active{background:var(--accent);color:#fff}
     @media(min-width:701px){#tokenQuickActions{display:none!important}}
   `;
@@ -4153,11 +4151,16 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     const rect = selectedEl.getBoundingClientRect();
     if (!rect.width || !rect.height) { tokenQuickActions.style.display = 'none'; return; }
     tokenQuickActions.style.display = 'flex';
-    const width = tokenQuickActions.offsetWidth || 290;
-    const left = Math.max(width / 2 + 6, Math.min(window.innerWidth - width / 2 - 6, rect.left + rect.width / 2));
-    const top = rect.top > 86 ? rect.top - 49 : Math.min(window.innerHeight - 54, rect.bottom + 8);
+    const size = tokenQuickActions.offsetWidth || 34;
+    const gap = 8;
+    const rightSpace = window.innerWidth - rect.right;
+    const left = rightSpace >= size + gap
+      ? rect.right + gap
+      : Math.max(6, rect.left - size - gap);
+    const totalHeight = tokenQuickActions.offsetHeight || 190;
+    const top = Math.max(6, Math.min(window.innerHeight - totalHeight - 6, rect.top + (rect.height - totalHeight) / 2));
     tokenQuickActions.style.left = left + 'px';
-    tokenQuickActions.style.top = Math.max(6, top) + 'px';
+    tokenQuickActions.style.top = top + 'px';
   }
 
   tokenQuickActions.addEventListener('pointerdown', e => e.stopPropagation());
