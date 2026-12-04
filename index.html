@@ -4494,6 +4494,55 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     if (el) { el.remove(); mapPieceEls.delete(id); mapPieceData.delete(id); }
   }
 
+  // Snapshots de existência guardam apenas os campos persistidos, sem metadados visuais locais.
+  function historySnapshot(item) {
+    const snapshot = JSON.parse(JSON.stringify(item));
+    Object.keys(snapshot).forEach(key => { if (key.startsWith('_')) delete snapshot[key]; });
+    return snapshot;
+  }
+
+  async function restoreTokenSnapshot(snapshot, exists) {
+    if (exists) {
+      if (tokenData.has(snapshot.id)) return;
+      const { data, error } = await sb.from('tokens').insert(snapshot).select().single();
+      if (error) throw error;
+      if (data) upsertTokenEl(data);
+    } else {
+      if (!tokenData.has(snapshot.id)) return;
+      const { error } = await sb.rpc('delete_token', { p_user_id: currentUserId, p_token_id: snapshot.id });
+      if (error) throw error;
+      removeTokenEl(snapshot.id);
+    }
+  }
+
+  async function restoreMapPieceSnapshot(snapshot, exists) {
+    if (exists) {
+      if (mapPieceData.has(snapshot.id)) return;
+      const { data, error } = await sb.from('map_elements').insert(snapshot).select().single();
+      if (error) throw error;
+      if (data) upsertMapPieceEl(data);
+    } else {
+      if (!mapPieceData.has(snapshot.id)) return;
+      const { error } = await sb.rpc('delete_map_element', { p_user_id: currentUserId, p_element_id: snapshot.id });
+      if (error) throw error;
+      removeMapPieceEl(snapshot.id);
+    }
+  }
+
+  function recordTokenExistence(token, created) {
+    const snapshot = historySnapshot(token);
+    recordEdit(created ? 'Criar token' : 'Excluir token',
+      () => restoreTokenSnapshot(snapshot, !created),
+      () => restoreTokenSnapshot(snapshot, created));
+  }
+
+  function recordMapPieceExistence(piece, created) {
+    const snapshot = historySnapshot(piece);
+    recordEdit(created ? 'Criar peça de mapa' : 'Excluir peça de mapa',
+      () => restoreMapPieceSnapshot(snapshot, !created),
+      () => restoreMapPieceSnapshot(snapshot, created));
+  }
+
   // --- SISTEMA DE FOG OF WAR ---
   async function loadFogElements() {
     const draftHtml = fogPointsDraftGroup ? fogPointsDraftGroup.outerHTML : '';
@@ -5070,8 +5119,13 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     if (!contextTarget) return;
     const { type, id } = contextTarget;
     if (!confirm('Apagar este elemento?')) return;
-    if (type === 'token') removeTokenEl(id); else removeMapPieceEl(id);
-    await sb.rpc(type === 'token' ? 'delete_token' : 'delete_map_element', { p_user_id: currentUserId, [type === 'token' ? 'p_token_id' : 'p_element_id']: id });
+    const item = (type === 'token' ? tokenData : mapPieceData).get(id);
+    if (!item) { closeContextMenu(); return; }
+    const { error } = await sb.rpc(type === 'token' ? 'delete_token' : 'delete_map_element', { p_user_id: currentUserId, [type === 'token' ? 'p_token_id' : 'p_element_id']: id });
+    if (error) { alert('Não foi possível apagar: ' + error.message); return; }
+    const snapshot = historySnapshot(item);
+    if (type === 'token') { removeTokenEl(id); recordTokenExistence(snapshot, false); }
+    else { removeMapPieceEl(id); recordMapPieceExistence(snapshot, false); }
     closeContextMenu();
   });
 
@@ -5108,7 +5162,10 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
           scene_id: currentSceneId, src_url: url, x: 40, y: 40, size: 512, z: newZ, rotation: 0, flip_x: false
         }).select();
         if (error) throw error;
-        if (data && data.length) upsertMapPieceEl(data[0]);
+        if (data && data.length) {
+          upsertMapPieceEl(data[0]);
+          recordMapPieceExistence(data[0], true);
+        }
       } else {
         const rawDataUrl = await fileToDataURL(file);
         openCropModal(rawDataUrl, (croppedDataURL) => {
@@ -5119,7 +5176,10 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
               scene_id: currentSceneId, src_url: url, x: 40, y: 40, size: 512, z: newZ, rotation: 0, flip_x: false
             }).select();
             if (error) throw error;
-            if (data && data.length) upsertMapPieceEl(data[0]);
+            if (data && data.length) {
+              upsertMapPieceEl(data[0]);
+              recordMapPieceExistence(data[0], true);
+            }
           });
         });
       }
@@ -6262,7 +6322,11 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       scene_id: currentSceneId, src_url: url, x: p.x, y: p.y, size, z: topLayerZ(tokenData), rotation: 0, flip_x: false, active_state: 0, states: []
     }).select();
     if (error) throw error;
-    if (data && data.length) { upsertTokenEl(data[0]); placeholder.style.display = 'none'; }
+    if (data && data.length) {
+      upsertTokenEl(data[0]);
+      recordTokenExistence(data[0], true);
+      placeholder.style.display = 'none';
+    }
   }
 
   // ---------- util ----------
@@ -6663,13 +6727,20 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       hidden: !!t.hidden, name_hidden: !!t.name_hidden
     }).select();
     if (error) { alert('Erro ao duplicar: ' + error.message); return; }
-    if (data && data.length) upsertTokenEl(data[0]);
+    if (data && data.length) {
+      upsertTokenEl(data[0]);
+      recordTokenExistence(data[0], true);
+    }
   }
 
   async function deleteTokenWithConfirm(id) {
-    if (!confirm('Apagar este elemento?')) return;
+    const token = tokenData.get(id);
+    if (!token || !confirm('Apagar este elemento?')) return;
+    const { error } = await sb.rpc('delete_token', { p_user_id: currentUserId, p_token_id: id });
+    if (error) { alert('Não foi possível apagar o token: ' + error.message); return; }
+    const snapshot = historySnapshot(token);
     removeTokenEl(id);
-    await sb.rpc('delete_token', { p_user_id: currentUserId, p_token_id: id });
+    recordTokenExistence(snapshot, false);
   }
 
   // ---------- itens novos do menu de botão direito ----------
