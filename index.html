@@ -4206,6 +4206,22 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       transition:left .14s linear,top .14s linear,filter 170ms ease,opacity 170ms ease;
     }
 
+    #sideToolbar button:focus-visible,#sideToolbar label.btn:focus-visible,
+    #contextMenu button:focus-visible,#boardContextMenu button:focus-visible,
+    #lightContextMenu button:focus-visible,.ddMenu button:focus-visible{
+      outline:2px solid var(--accent-hover);
+      outline-offset:2px;
+    }
+    @media(prefers-reduced-motion:reduce){
+      .token .pieceContent,.token .pieceTint,.token .pieceVideo,
+      .token:not(.dragging),.mapPiece:not(.dragging),
+      #sideToolbar button,#sideToolbar label.btn,
+      #contextMenu button,#boardContextMenu button,
+      #lightContextMenu button,.ddMenu button{
+        transition:none!important;
+      }
+    }
+
     button:not(:disabled):active,label.btn:active{transition-duration:90ms}
     @media(min-width:701px){#tokenQuickActions{display:none!important}}
     @media(prefers-reduced-motion:reduce){
