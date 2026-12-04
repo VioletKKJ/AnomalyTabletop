@@ -4528,10 +4528,30 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   }
 
   function imageForToken(tok) {
-    if (tok.active_state && tok.states && tok.states[tok.active_state - 1]) {
-      return tok.states[tok.active_state - 1];
-    }
+    if (tok.active_state > 0 && tok.active_state_url) return tok.active_state_url;
+    if (tok.active_state && tok.states && tok.states[tok.active_state - 1]) return tok.states[tok.active_state - 1];
     return tok.src_url;
+  }
+
+  let tokenStateOptionsLoadedScene = null;
+  async function loadTokenStateOptions(sceneId, force) {
+    if (!sceneId || (!force && tokenStateOptionsLoadedScene === sceneId)) return;
+    const fn = currentRole === 'mestre' ? 'get_scene_token_states' : 'get_player_token_states';
+    const { data, error } = await sb.rpc(fn, { p_user_id: currentUserId, p_scene_id: sceneId });
+    if (error) { console.error('Não foi possível carregar os estados permitidos:', error); return; }
+    tokenData.forEach(tok => { tok.state_options = []; tok._stateOptionsLoaded = true; });
+    (data || []).forEach(row => {
+      const tok = tokenData.get(row.token_id);
+      if (tok) tok.state_options.push({ index: Number(row.state_index), url: row.asset_url });
+    });
+    tokenData.forEach(tok => {
+      if (currentRole === 'mestre' || (tok.player_allowed_states || []).includes(0)) {
+        tok.state_options.unshift({ index: 0, url: tok.src_url });
+      }
+      tok.state_options.sort((a,b) => a.index-b.index);
+      tok._stateOptionsLoaded = true;
+    });
+    tokenStateOptionsLoadedScene = sceneId;
   }
 
   // Suporte unificado a mídias animadas ou estáticas (Imagens, GIFs, WebP, WebM, MP4)
@@ -5235,13 +5255,22 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     contextTarget = { type, id };
     if (type === 'token') {
       const tok = tokenData.get(id);
-      const canManageTokenStates = currentRole === 'mestre';
-      tokenStatesRow.style.display = canManageTokenStates ? 'flex' : 'none';
-      menuAddState.style.display = canManageTokenStates ? 'block' : 'none';
-      statesHr.style.display = canManageTokenStates ? 'block' : 'none';
       tokenStatesRow.innerHTML = '';
-      if (tok && canManageTokenStates) {
-        [tok.src_url, ...(tok.states || [])].forEach((url, idx) => {
+      menuAddState.style.display = 'none';
+      tokenStatesRow.style.display = 'none';
+      statesHr.style.display = 'none';
+      if (tok && !tok._stateOptionsLoaded) {
+        loadTokenStateOptions(currentSceneId, true).then(() => {
+          if (contextTarget && contextTarget.type === 'token' && contextTarget.id === id) openContextMenu('token', id, clientX, clientY);
+        });
+      }
+      const availableStateOptions = tok && (tok.state_options || []) || [];
+      const canChangeStates = currentRole === 'mestre' || availableStateOptions.length > 0;
+      tokenStatesRow.style.display = canChangeStates && availableStateOptions.length ? 'flex' : 'none';
+      statesHr.style.display = canChangeStates && availableStateOptions.length ? 'block' : 'none';
+      if (tok && availableStateOptions.length) {
+        availableStateOptions.forEach(option => {
+          const url = option.url, idx = option.index;
           const thumb = document.createElement('div');
           thumb.className = 'stateThumb' + (((tok.active_state || 0) === idx) ? ' active' : '');
           const cleanUrl = url ? url.replace(/^http:\/\//, 'https://') : '';
@@ -5350,26 +5379,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     closeContextMenu();
   });
 
-  menuAddState.addEventListener('click', () => stateInput.click());
-  stateInput.addEventListener('change', async (e) => {
-    const file = e.target.files[0], tokenId = contextTarget?.id;
-    stateInput.value = ''; closeContextMenu();
-    if (!file || !tokenId) return;
-    try {
-      if (await isAnimatedOrVideoFile(file)) {
-        const url = await uploadFileBlob(file, 'tokens', file.name);
-        await sb.rpc('add_token_state', { p_user_id: currentUserId, p_token_id: tokenId, p_url: url });
-      } else {
-        const rawDataUrl = await fileToDataURL(file);
-        openCropModal(rawDataUrl, (croppedDataURL) => {
-          openImageCompressionModal(croppedDataURL, 'state', async (blob) => {
-            const url = await uploadFileBlob(blob, 'tokens');
-            await sb.rpc('add_token_state', { p_user_id: currentUserId, p_token_id: tokenId, p_url: url });
-          });
-        });
-      }
-    } catch (err) { alert(err.message); }
-  });
+  menuAddState.addEventListener('click', () => {});
+  stateInput.addEventListener('change', () => { stateInput.value = ''; });
 
   mapPieceInput.addEventListener('change', async (e) => {
     const file = e.target.files[0]; mapPieceInput.value = '';
@@ -5813,6 +5824,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
 
     const { data: toks } = await sb.from('tokens').select('*').eq('scene_id', sceneId);
     (toks || []).forEach(upsertTokenEl);
+    tokenStateOptionsLoadedScene = null;
+    await loadTokenStateOptions(sceneId);
+    (toks || []).forEach(tok => upsertTokenEl(tokenData.get(tok.id) || tok));
 
     const { data: pieces } = await sb.from('map_elements').select('*').eq('scene_id', sceneId).order('z');
     (pieces || []).forEach(p => upsertMapPieceEl(p));
@@ -5845,6 +5859,10 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         if (p.eventType === 'DELETE') {
           if (p.old && tokenData.has(p.old.id)) removeTokenEl(p.old.id);
         } else if (p.new) {
+          const prior = tokenData.get(p.new.id);
+          if (prior && prior.state_options) p.new.state_options = prior.state_options;
+          p.new._stateOptionsLoaded = false;
+          tokenStateOptionsLoadedScene = null;
           upsertTokenEl(p.new);
         }
       }).subscribe((status) => updateRealtimeChannelState('tokens', status));
@@ -6705,7 +6723,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   function openLibStates(itemId) {
     const item = libItems.get(itemId);
     if (!item || currentRole !== 'mestre') return;
-    libStatesCtx = { id: itemId, states: [...(item.states || [])], active: Number(item.active_state) || 0 };
+    libStatesCtx = { id: itemId, states: [...(item.states || [])], active: Number(item.active_state) || 0, allowed: [...(item.player_allowed_states || [])] };
     libStatesModal.classList.remove('hidden');
     renderLibStates();
   }
@@ -6723,14 +6741,19 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       else preview.style.backgroundImage='url("'+url.replace(/"/g,'%22')+'")';
       preview.title='Definir como estado ativo'; preview.addEventListener('click',()=>{libStatesCtx.active=entry.index;renderLibStates();}); wrap.appendChild(preview);
       const label=document.createElement('div');label.className='libStateLabel';label.textContent=entry.label;wrap.appendChild(label);
+      const allowLabel=document.createElement('label');
+      allowLabel.style.cssText='display:flex;align-items:center;justify-content:center;gap:4px;font-size:10px;color:var(--text-dim);padding:3px 0;cursor:pointer;';
+      const allow=document.createElement('input');allow.type='checkbox';allow.checked=libStatesCtx.allowed.includes(entry.index);
+      allow.addEventListener('change',()=>{if(allow.checked){if(!libStatesCtx.allowed.includes(entry.index))libStatesCtx.allowed.push(entry.index);}else{libStatesCtx.allowed=libStatesCtx.allowed.filter(n=>n!==entry.index);}});
+      allowLabel.append(allow,document.createTextNode('Jogadores podem trocar'));wrap.appendChild(allowLabel);
       if(entry.index>0){
         const controls=document.createElement('div');controls.className='libStateControls';
         const up=document.createElement('button');up.type='button';up.textContent='↑';up.title='Mover para cima';up.disabled=entry.index===1;
-        up.addEventListener('click',()=>{const i=entry.index-1;[libStatesCtx.states[i-1],libStatesCtx.states[i]]=[libStatesCtx.states[i],libStatesCtx.states[i-1]];if(libStatesCtx.active===entry.index)libStatesCtx.active--;else if(libStatesCtx.active===entry.index-1)libStatesCtx.active++;renderLibStates();});
+        up.addEventListener('click',()=>{const i=entry.index-1;[libStatesCtx.states[i-1],libStatesCtx.states[i]]=[libStatesCtx.states[i],libStatesCtx.states[i-1]];libStatesCtx.allowed=libStatesCtx.allowed.map(n=>n===entry.index?entry.index-1:n===entry.index-1?entry.index:n);if(libStatesCtx.active===entry.index)libStatesCtx.active--;else if(libStatesCtx.active===entry.index-1)libStatesCtx.active++;renderLibStates();});
         const down=document.createElement('button');down.type='button';down.textContent='↓';down.title='Mover para baixo';down.disabled=entry.index===libStatesCtx.states.length;
-        down.addEventListener('click',()=>{const i=entry.index-1;[libStatesCtx.states[i],libStatesCtx.states[i+1]]=[libStatesCtx.states[i+1],libStatesCtx.states[i]];if(libStatesCtx.active===entry.index)libStatesCtx.active++;else if(libStatesCtx.active===entry.index+1)libStatesCtx.active--;renderLibStates();});
+        down.addEventListener('click',()=>{const i=entry.index-1;[libStatesCtx.states[i],libStatesCtx.states[i+1]]=[libStatesCtx.states[i+1],libStatesCtx.states[i]];libStatesCtx.allowed=libStatesCtx.allowed.map(n=>n===entry.index?entry.index+1:n===entry.index+1?entry.index:n);if(libStatesCtx.active===entry.index)libStatesCtx.active++;else if(libStatesCtx.active===entry.index+1)libStatesCtx.active--;renderLibStates();});
         const del=document.createElement('button');del.type='button';del.textContent='×';del.title='Remover estado';
-        del.addEventListener('click',()=>{libStatesCtx.states.splice(entry.index-1,1);if(libStatesCtx.active===entry.index)libStatesCtx.active=0;else if(libStatesCtx.active>entry.index)libStatesCtx.active--;renderLibStates();});
+        del.addEventListener('click',()=>{libStatesCtx.states.splice(entry.index-1,1);libStatesCtx.allowed=libStatesCtx.allowed.filter(n=>n!==entry.index).map(n=>n>entry.index?n-1:n);if(libStatesCtx.active===entry.index)libStatesCtx.active=0;else if(libStatesCtx.active>entry.index)libStatesCtx.active--;renderLibStates();});
         controls.append(up,down,del);wrap.appendChild(controls);
       }
       libStatesList.appendChild(wrap);
@@ -6747,10 +6770,14 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   async function saveLibStates() {
     if(!libStatesCtx)return;
     const ctx=libStatesCtx;libStatesSave.disabled=true;
-    const r=await libRpc('library_update_states',{p_item_id:ctx.id,p_states:ctx.states,p_active_state:ctx.active});
+    const r=await libRpc('library_update_states',{p_item_id:ctx.id,p_states:ctx.states,p_active_state:ctx.active,p_player_allowed_states:ctx.allowed});
     libStatesSave.disabled=false;
     if(!r.ok||!r.data)return;
-    libItems.set(r.data.id,r.data);renderLibrary();closeLibStates();showLibToast('Estados da biblioteca atualizados');
+    libItems.set(r.data.id,r.data);renderLibrary();closeLibStates();
+    tokenStateOptionsLoadedScene = null;
+    if(currentSceneId) await loadTokenStateOptions(currentSceneId, true);
+    tokenData.forEach(tok=>upsertTokenEl(tok));
+    showLibToast('Estados da biblioteca atualizados');
   }
   libStatesClose.addEventListener('click',closeLibStates);
   libStatesCancel.addEventListener('click',closeLibStates);
@@ -6969,7 +6996,11 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     const box = await tokenBox(imageForToken(it) || it.src_url, it.size || 96);
     const p = at ? { x: Math.round(at.x - box.w / 2), y: Math.round(at.y - box.h / 2) } : freeSpawnPoint(box.w, box.h);
     const r = await libRpc('library_spawn', { p_item_id: itemId, p_scene_id: currentSceneId, p_x: p.x, p_y: p.y });
-    if (r.ok && r.data) { upsertTokenEl(r.data); placeholder.style.display = 'none'; }
+    if (r.ok && r.data) {
+      r.data.state_options = [{index:0,url:r.data.src_url}, ...(it.states || []).map((url,i)=>({index:i+1,url}))];
+      r.data._stateOptionsLoaded = true;
+      upsertTokenEl(r.data); placeholder.style.display = 'none';
+    }
   }
 
   // arrastar um card até o mapa
@@ -7009,15 +7040,21 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     if (!t || !currentSceneId) return;
     const { data, error } = await sb.from('tokens').insert({
       scene_id: currentSceneId, src_url: t.src_url, x: (t.x || 0) + 24, y: (t.y || 0) + 24, size: t.size || 96, z: topLayerZ(tokenData),
-      rotation: t.rotation || 0, flip_x: !!t.flip_x, states: t.states || [], active_state: t.active_state || 0,
+      rotation: t.rotation || 0, flip_x: !!t.flip_x, states: [], active_state: t.active_state || 0,
+      active_state_url: t.active_state_url || null, player_allowed_states: t.player_allowed_states || [],
       name: t.name || null, tint: t.tint || null, tint_amount: t.tint_amount == null ? 0.5 : t.tint_amount, opacity: t.opacity == null ? 1 : t.opacity,
       vision_enabled: !!t.vision_enabled, vision_radius: t.vision_radius || 400,
       hidden: !!t.hidden, name_hidden: !!t.name_hidden
     }).select();
     if (error) { alert('Erro ao duplicar: ' + error.message); return; }
     if (data && data.length) {
-      upsertTokenEl(data[0]);
-      recordTokenExistence(data[0], true);
+      const duplicate = data[0];
+      const copied = await sb.rpc('copy_token_state_assets', { p_user_id: currentUserId, p_source_token_id: id, p_target_token_id: duplicate.id });
+      if (copied.error) console.error('Falha ao copiar os estados do token duplicado:', copied.error);
+      duplicate.state_options = (t.state_options || []).map(option => ({...option}));
+      duplicate._stateOptionsLoaded = !!t._stateOptionsLoaded;
+      upsertTokenEl(duplicate);
+      recordTokenExistence(duplicate, true);
     }
   }
 
@@ -7140,7 +7177,10 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     if (previous === stateIndex) return;
     const { error } = await sb.rpc('set_active_state', { p_user_id: currentUserId, p_token_id: id, p_state: stateIndex });
     if (error) { console.error('Não foi possível mudar o estado do token:', error); return; }
-    tok.active_state = stateIndex; upsertTokenEl(tok);
+    tok.active_state = stateIndex;
+    const activeOption = (tok.state_options || []).find(option => option.index === stateIndex);
+    tok.active_state_url = stateIndex > 0 ? ((activeOption && activeOption.url) || tok.active_state_url || null) : null;
+    upsertTokenEl(tok);
     const stateEl = tokenEls.get(id);
     if (stateEl) {
       stateEl.classList.remove('state-changed');
@@ -7154,7 +7194,12 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         const result = await sb.rpc('set_active_state', { p_user_id: currentUserId, p_token_id: id, p_state: value });
         if (result.error) throw result.error;
         const current = tokenData.get(id);
-        if (current) { current.active_state = value; upsertTokenEl(current); }
+        if (current) {
+          current.active_state = value;
+          const option = (current.state_options || []).find(item => item.index === value);
+          current.active_state_url = value > 0 ? ((option && option.url) || current.active_state_url || null) : null;
+          upsertTokenEl(current);
+        }
       };
       recordEdit('Alterar estado do token', () => applyState(previous), () => applyState(stateIndex), 'token-state:' + id);
     }
@@ -7180,7 +7225,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     if (number !== null) {
       // 1 = imagem original; 2-9 = estados 1-8; 0 = estado 9 (10ª imagem).
       const stateIndex = number === 1 ? 0 : (number === 0 ? 9 : number - 1);
-      const eligible = tokens.filter(tok => stateIndex === 0 || (tok.states || []).length >= stateIndex);
+      const eligible = tokens.filter(tok => stateIndex === 0 || (tok.state_options || []).some(option => option.index === stateIndex));
       if (!eligible.length) return;
       e.preventDefault();
       for (const tok of eligible) {
