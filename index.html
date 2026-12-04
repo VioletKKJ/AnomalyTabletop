@@ -4127,12 +4127,11 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   tokenQuickActions.innerHTML = `
     <button type="button" data-action="flip" aria-label="Flipar token" title="Flipar">⇋</button>
     <button type="button" data-action="back" aria-label="Diminuir profundidade" title="Enviar para trás">↓</button>
-    <button type="button" data-action="front" aria-label="Aumentar profundidade" title="Trazer para frente">↑</button>
-    <button type="button" data-action="prevState" aria-label="Estado anterior" title="Estado anterior">‹</button>
-    <button type="button" data-action="nextState" aria-label="Próximo estado" title="Próximo estado">›</button>`;
+    <button type="button" data-action="front" aria-label="Aumentar profundidade" title="Trazer para frente">↑</button>`;
   const quickStyle = document.createElement('style');
   quickStyle.textContent = `
-    #tokenQuickActions{position:fixed;z-index:60010;display:none;flex-direction:column;align-items:center;gap:5px;padding:0;border:0;background:transparent;box-shadow:none;backdrop-filter:none;transform:none;touch-action:manipulation}
+    #tokenQuickActions{position:fixed;z-index:60010;display:none;flex-direction:column;align-items:center;gap:5px;padding:0;border:0;background:transparent;box-shadow:none;backdrop-filter:none;opacity:0;transform:translateX(7px) scale(.9);transform-origin:center left;transition:opacity .18s ease,transform .22s ease;touch-action:manipulation;pointer-events:none}
+    #tokenQuickActions.visible{opacity:1;transform:translateX(0) scale(1);pointer-events:auto}
     #tokenQuickActions button{width:34px;height:34px;min-width:34px;padding:0;justify-content:center;border-radius:50%;font-size:17px;font-weight:700;color:var(--text);background:rgba(24,25,34,.94);border:1px solid var(--panel-border);box-shadow:0 3px 10px rgba(0,0,0,.42);backdrop-filter:blur(8px)}
     #tokenQuickActions button:active{background:var(--accent);color:#fff}
     @media(min-width:701px){#tokenQuickActions{display:none!important}}
@@ -4140,16 +4139,22 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   document.head.appendChild(quickStyle);
   document.body.appendChild(tokenQuickActions);
 
+  function hideTokenQuickActions() {
+    tokenQuickActions.classList.remove('visible');
+    tokenQuickActions.style.display = 'none';
+  }
   function updateTokenQuickActionsPosition() {
     if (!window.matchMedia('(max-width:700px)').matches || currentRole !== 'mestre' ||
         selectedTokenIds.size || !selectedEl || !selectedEl.classList.contains('token') ||
         !selectedEl.isConnected || selectedEl.classList.contains('locked') ||
-        currentTool !== 'select' || document.body.classList.contains('iso-props-tool')) {
-      tokenQuickActions.style.display = 'none';
+        currentTool !== 'select' || document.body.classList.contains('iso-props-tool') ||
+        contextMenu.classList.contains('open')) {
+      hideTokenQuickActions();
       return;
     }
     const rect = selectedEl.getBoundingClientRect();
-    if (!rect.width || !rect.height) { tokenQuickActions.style.display = 'none'; return; }
+    if (!rect.width || !rect.height) { hideTokenQuickActions(); return; }
+    const wasHidden = tokenQuickActions.style.display === 'none';
     tokenQuickActions.style.display = 'flex';
     const size = tokenQuickActions.offsetWidth || 34;
     const gap = 8;
@@ -4157,10 +4162,11 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     const left = rightSpace >= size + gap
       ? rect.right + gap
       : Math.max(6, rect.left - size - gap);
-    const totalHeight = tokenQuickActions.offsetHeight || 190;
+    const totalHeight = tokenQuickActions.offsetHeight || 120;
     const top = Math.max(6, Math.min(window.innerHeight - totalHeight - 6, rect.top + (rect.height - totalHeight) / 2));
     tokenQuickActions.style.left = left + 'px';
     tokenQuickActions.style.top = top + 'px';
+    if (wasHidden) requestAnimationFrame(() => tokenQuickActions.classList.add('visible'));
   }
 
   tokenQuickActions.addEventListener('pointerdown', e => e.stopPropagation());
@@ -4182,22 +4188,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         if (!Iso.moveTokenDepth(id, front)) setLayer('token', id, (tok.z || 0) + (front ? 1 : -1));
         break;
       }
-      case 'smaller':
-      case 'larger': {
-        const factor = button.dataset.action === 'larger' ? 1.05 : 1 / 1.05;
-        const size = Math.min(4096, Math.max(8, (Number(tok.size) || 64) * factor));
-        applyTokenProps({ size: Math.round(size * 100) / 100 }, id);
-        break;
-      }
-      case 'prevState':
-      case 'nextState': {
-        const count = (tok.states || []).length + 1;
-        if (count <= 1) break;
-        const current = Number(tok.active_state) || 0;
-        const next = (current + (button.dataset.action === 'nextState' ? 1 : -1) + count) % count;
-        await changeTokenStateWithHistory(id, next);
-        break;
-      }
+
     }
     updateTokenQuickActionsPosition();
   });
@@ -5102,6 +5093,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
 
   let contextTarget = null;
   function openContextMenu(type, id, clientX, clientY) {
+    hideTokenQuickActions();
     contextTarget = { type, id };
     if (type === 'token') {
       const tok = tokenData.get(id);
