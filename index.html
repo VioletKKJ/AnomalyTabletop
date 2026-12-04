@@ -8848,6 +8848,28 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       });
     }
 
+    function applyPropExistence(snapshot, exists) {
+      const current = propById(snapshot.id);
+      if (exists) {
+        if (!current) {
+          const restored = isoCleanProp(snapshot);
+          if (!restored) throw new Error('Não foi possível restaurar o Prop.');
+          cfg().props.push(restored); ensureEl(restored); select(restored.id);
+        }
+      } else if (current) {
+        cfg().props = cfg().props.filter(p => p.id !== snapshot.id);
+        const el = els.get(snapshot.id); if (el) { el.remove(); els.delete(snapshot.id); }
+        if (selId === snapshot.id) select(null); else renderList();
+      }
+      sigLast = ''; persistNow();
+    }
+    function recordPropExistence(prop, created) {
+      const snapshot = JSON.parse(JSON.stringify(prop));
+      recordEdit(created ? 'Criar Prop' : 'Excluir Prop',
+        () => applyPropExistence(snapshot, !created),
+        () => applyPropExistence(snapshot, created));
+    }
+
     function updateProp(id, patch, skipHistory) {
       const p = propById(id); if (!p) return;
       const before = {};
@@ -9044,10 +9066,12 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       const c = isoCleanProp(Object.assign({}, p, { id: newId(), x: p.x + 32, y: p.y + 32, n: Date.now(), name: p.name ? p.name + ' (cópia)' : '' }));
       if (!c) return;
       cfg().props.push(c); ensureEl(c); select(c.id); persistNow();
+      recordPropExistence(c, true);
     });
     function deleteSelected() {
       const p = propById(selId); if (!p) return;
       if (!confirm('Apagar o Prop "' + (p.name || 'sem nome') + '"? Para só escondê-lo, use "Oculto".')) return;
+      recordPropExistence(p, false);
       cfg().props = cfg().props.filter((x) => x.id !== p.id);
       const el = els.get(p.id); if (el) { el.remove(); els.delete(p.id); }
       select(null); sigLast = ''; persistNow();
@@ -9076,6 +9100,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       const p = isoCleanProp({ id: newId(), src: url, name: name || '', x: Math.round(c.cx - box.w / 2), y: Math.round(c.cy - box.h / 2), size, n: Date.now() });
       if (!p) { alert('Imagem inválida.'); return; }
       cfg().props.push(p); ensureEl(p); select(p.id); persistNow();
+      recordPropExistence(p, true);
     }
     fileInp.addEventListener('change', async (e) => {
       const file = e.target.files[0]; fileInp.value = '';
