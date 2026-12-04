@@ -550,6 +550,20 @@
   #libMenu button.danger:hover { background: var(--danger); color: #fff; }
   #libMenu hr { border: none; border-top: 1px solid var(--panel-border); margin: 6px 0; }
   #libMoveModal { position: fixed; inset: 0; background: rgba(10, 11, 15, 0.8); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 100000; padding: 16px; }
+  #libStatesModal { position:fixed; inset:0; z-index:100001; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(10,11,15,.82); backdrop-filter:blur(8px); }
+  .libStatesCard { width:min(560px,100%); max-height:min(82vh,760px); overflow:auto; background:var(--panel); border:1px solid var(--panel-border); border-radius:14px; padding:16px; box-shadow:0 16px 48px rgba(0,0,0,.55); }
+  .libStatesHead { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .libStatesHead h2 { margin:0; font-size:16px; }
+  .libStatesHint { color:var(--text-dim); font-size:11px; line-height:1.45; }
+  #libStatesList { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:9px; margin:14px 0; }
+  .libStateEntry { min-width:0; padding:6px; border:1px solid var(--panel-border); border-radius:10px; background:rgba(255,255,255,.025); }
+  .libStateEntry.active { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+  .libStatePreview { width:100%; aspect-ratio:1; border-radius:7px; background:#0d0e12 center/contain no-repeat; overflow:hidden; cursor:pointer; }
+  .libStatePreview video { width:100%; height:100%; object-fit:contain; }
+  .libStateLabel { font-size:10px; color:var(--text-dim); padding:5px 0; text-align:center; }
+  .libStateControls { display:flex; gap:4px; justify-content:center; }
+  .libStateControls button { padding:3px 7px; min-width:27px; justify-content:center; }
+  .libStatesActions { justify-content:flex-end; flex-wrap:wrap; margin-top:12px; }
   #libToast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 60010; padding: 8px 14px; font-size: 12px; pointer-events: none;
     background: rgba(26, 28, 36, 0.96); border: 1px solid var(--panel-border); border-radius: 20px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
 
@@ -1777,6 +1791,15 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       <h2>Mover para…</h2>
       <select id="libMoveSelect"></select>
       <div class="row"><button id="libMoveCancel" type="button">Cancelar</button><button id="libMoveOk" type="button" class="primary">Mover</button></div>
+    </div>
+  </div>
+  <div id="libStatesModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="libStatesTitle">
+    <div class="card libStatesCard">
+      <div class="libStatesHead"><h2 id="libStatesTitle">Estados do token</h2><button id="libStatesClose" type="button" title="Fechar">×</button></div>
+      <p class="libStatesHint">A imagem original é o estado 1. Selecione a imagem ativa, remova estados ou altere sua ordem.</p>
+      <div id="libStatesList"></div>
+      <div class="row libStatesActions"><button id="libStatesAdd" type="button">Adicionar estado</button><button id="libStatesCancel" type="button">Cancelar</button><button id="libStatesSave" type="button" class="primary">Salvar</button></div>
+      <input id="libStatesInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/webm,video/mp4" class="hidden">
     </div>
   </div>
 
@@ -6447,6 +6470,14 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   const libMenu = document.getElementById('libMenu');
   const libToast = document.getElementById('libToast');
   const libMoveModal = document.getElementById('libMoveModal');
+  const libStatesModal = document.getElementById('libStatesModal');
+  const libStatesList = document.getElementById('libStatesList');
+  const libStatesClose = document.getElementById('libStatesClose');
+  const libStatesCancel = document.getElementById('libStatesCancel');
+  const libStatesAdd = document.getElementById('libStatesAdd');
+  const libStatesSave = document.getElementById('libStatesSave');
+  const libStatesInput = document.getElementById('libStatesInput');
+  let libStatesCtx = null;
   const libMoveSelect = document.getElementById('libMoveSelect');
   const libMoveCancel = document.getElementById('libMoveCancel');
   const libMoveOk = document.getElementById('libMoveOk');
@@ -6651,6 +6682,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       { label: 'Puxar para a cena', fn: () => spawnLibraryItem(it.id) },
       '-',
       { label: 'Renomear…', fn: () => renameLibItem(it.id) },
+      { label: 'Gerenciar estados…', fn: () => openLibStates(it.id) },
       { label: 'Mover para…', fn: () => openLibMove('item', it.id) },
       '-',
       { label: 'Apagar da biblioteca', danger: true, fn: () => deleteLibItem(it.id) }
@@ -6667,6 +6699,64 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     card.addEventListener('dragend', () => { libDrag = null; clearLibDropMarks(); });
     return card;
   }
+
+
+  function openLibStates(itemId) {
+    const item = libItems.get(itemId);
+    if (!item || currentRole !== 'mestre') return;
+    libStatesCtx = { id: itemId, states: [...(item.states || [])], active: Number(item.active_state) || 0 };
+    libStatesModal.classList.remove('hidden');
+    renderLibStates();
+  }
+  function closeLibStates() { libStatesModal.classList.add('hidden'); libStatesCtx = null; }
+  function renderLibStates() {
+    if (!libStatesCtx) return;
+    libStatesList.innerHTML = '';
+    const item = libItems.get(libStatesCtx.id);
+    const entries = [{url:item.src_url,label:'1 · Original',index:0}, ...libStatesCtx.states.map((url,i)=>({url,label:(i+2)+' · Estado '+(i+1),index:i+1}))];
+    entries.forEach(entry => {
+      const wrap=document.createElement('div'); wrap.className='libStateEntry'+(libStatesCtx.active===entry.index?' active':'');
+      const preview=document.createElement('div'); preview.className='libStatePreview';
+      const url=(entry.url||'').replace(/^http:\/\//,'https://');
+      if(isVideoUrl(url)){const v=document.createElement('video');v.src=url;v.muted=true;v.loop=true;v.autoplay=true;v.playsInline=true;preview.appendChild(v);}
+      else preview.style.backgroundImage='url("'+url.replace(/"/g,'%22')+'")';
+      preview.title='Definir como estado ativo'; preview.addEventListener('click',()=>{libStatesCtx.active=entry.index;renderLibStates();}); wrap.appendChild(preview);
+      const label=document.createElement('div');label.className='libStateLabel';label.textContent=entry.label;wrap.appendChild(label);
+      if(entry.index>0){
+        const controls=document.createElement('div');controls.className='libStateControls';
+        const up=document.createElement('button');up.type='button';up.textContent='↑';up.title='Mover para cima';up.disabled=entry.index===1;
+        up.addEventListener('click',()=>{const i=entry.index-1;[libStatesCtx.states[i-1],libStatesCtx.states[i]]=[libStatesCtx.states[i],libStatesCtx.states[i-1]];if(libStatesCtx.active===entry.index)libStatesCtx.active--;else if(libStatesCtx.active===entry.index-1)libStatesCtx.active++;renderLibStates();});
+        const down=document.createElement('button');down.type='button';down.textContent='↓';down.title='Mover para baixo';down.disabled=entry.index===libStatesCtx.states.length;
+        down.addEventListener('click',()=>{const i=entry.index-1;[libStatesCtx.states[i],libStatesCtx.states[i+1]]=[libStatesCtx.states[i+1],libStatesCtx.states[i]];if(libStatesCtx.active===entry.index)libStatesCtx.active++;else if(libStatesCtx.active===entry.index+1)libStatesCtx.active--;renderLibStates();});
+        const del=document.createElement('button');del.type='button';del.textContent='×';del.title='Remover estado';
+        del.addEventListener('click',()=>{libStatesCtx.states.splice(entry.index-1,1);if(libStatesCtx.active===entry.index)libStatesCtx.active=0;else if(libStatesCtx.active>entry.index)libStatesCtx.active--;renderLibStates();});
+        controls.append(up,down,del);wrap.appendChild(controls);
+      }
+      libStatesList.appendChild(wrap);
+    });
+  }
+  async function addLibStateFile(file) {
+    if(!file||!libStatesCtx)return;
+    try {
+      const addUrl=async blob=>{const url=await uploadFileBlob(blob,'tokens',file.name);libStatesCtx.states.push(url);renderLibStates();};
+      if(await isAnimatedOrVideoFile(file)) await addUrl(file);
+      else {const raw=await fileToDataURL(file);openCropModal(raw,cropped=>openImageCompressionModal(cropped,'state',addUrl));}
+    } catch(err){alert('Não foi possível adicionar o estado: '+err.message);}
+  }
+  async function saveLibStates() {
+    if(!libStatesCtx)return;
+    const ctx=libStatesCtx;libStatesSave.disabled=true;
+    const r=await libRpc('library_update_states',{p_item_id:ctx.id,p_states:ctx.states,p_active_state:ctx.active});
+    libStatesSave.disabled=false;
+    if(!r.ok||!r.data)return;
+    libItems.set(r.data.id,r.data);renderLibrary();closeLibStates();showLibToast('Estados da biblioteca atualizados');
+  }
+  libStatesClose.addEventListener('click',closeLibStates);
+  libStatesCancel.addEventListener('click',closeLibStates);
+  libStatesAdd.addEventListener('click',()=>libStatesInput.click());
+  libStatesInput.addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';addLibStateFile(file);});
+  libStatesSave.addEventListener('click',saveLibStates);
+  libStatesModal.addEventListener('click',e=>{if(e.target===libStatesModal)closeLibStates();});
 
   function buildFolderCard(f) {
     const card = document.createElement('div');
