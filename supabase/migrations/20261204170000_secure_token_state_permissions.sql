@@ -188,6 +188,7 @@ as $$
 declare v_room uuid; v_count integer; v_role text; v_url text; v_allowed integer[];
 begin
   if p_user_id is distinct from auth.uid() then raise exception 'Usuário inválido'; end if;
+  if p_state is null then raise exception 'Estado inválido'; end if;
   select s.room_id,coalesce((select max(a.state_index) from public.token_state_assets a where a.token_id=t.id),0),
     rm.role,t.player_allowed_states into v_room,v_count,v_role,v_allowed
   from public.tokens t join public.scenes s on s.id=t.scene_id
