@@ -343,4 +343,6 @@ $;
 revoke all on function public.get_player_token_states(uuid,uuid) from public,anon;
 grant execute on function public.get_player_token_states(uuid,uuid) to authenticated;
 
+revoke all on function public.sync_token_to_library_item() from public,anon,authenticated;
+
 commit;
