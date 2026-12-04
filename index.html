@@ -5235,11 +5235,12 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     contextTarget = { type, id };
     if (type === 'token') {
       const tok = tokenData.get(id);
-      tokenStatesRow.style.display = 'flex';
-      menuAddState.style.display = 'block';
-      statesHr.style.display = 'block';
+      const canManageTokenStates = currentRole === 'mestre';
+      tokenStatesRow.style.display = canManageTokenStates ? 'flex' : 'none';
+      menuAddState.style.display = canManageTokenStates ? 'block' : 'none';
+      statesHr.style.display = canManageTokenStates ? 'block' : 'none';
       tokenStatesRow.innerHTML = '';
-      if (tok) {
+      if (tok && canManageTokenStates) {
         [tok.src_url, ...(tok.states || [])].forEach((url, idx) => {
           const thumb = document.createElement('div');
           thumb.className = 'stateThumb' + (((tok.active_state || 0) === idx) ? ' active' : '');
