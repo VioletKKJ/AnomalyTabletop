@@ -4895,11 +4895,13 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   }
 
   function attachRotate(el, handle, itemId, type) {
-    let rotating = false, lastSent = 0;
+    let rotating = false, lastSent = 0, rotationStart = null;
     handle.addEventListener('pointerdown', (e) => {
       if (type === 'map' && (!document.body.classList.contains('map-editor-active') || currentRole !== 'mestre')) return;
       e.stopPropagation();
       rotating = true;
+      const currentItem = (type === 'token' ? tokenData : mapPieceData).get(itemId);
+      rotationStart = currentItem ? (currentItem.rotation || 0) : 0;
       showCollabAction(type,itemId,collabMyName(),'rotacionando');
       sendCollabEvent('collab_action_start',{element_type:type,element_id:String(itemId),action:'rotacionando'});
       handle.setPointerCapture(e.pointerId);
@@ -4940,6 +4942,17 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
 
       if (type === 'token') {
         sb.rpc('rotate_token', { p_user_id: currentUserId, p_token_id: itemId, p_rotation: deg }).then(({ error }) => { if (error) console.error(error); });
+        if (rotationStart !== null && rotationStart !== deg) {
+          const applyRotation = async value => {
+            const tok = tokenData.get(itemId), target = tokenEls.get(itemId);
+            if (tok) tok.rotation = value;
+            if (target) target.style.transform = 'rotate(' + value + 'deg) scaleX(' + (tok && tok.flip_x ? -1 : 1) + ')';
+            const result = await sb.rpc('rotate_token', { p_user_id: currentUserId, p_token_id: itemId, p_rotation: value });
+            if (result.error) throw result.error;
+          };
+          recordEdit('Rotacionar token', () => applyRotation(rotationStart), () => applyRotation(deg));
+        }
+        rotationStart = null;
       } else {
         sb.rpc('rotate_map_element', { p_user_id: currentUserId, p_element_id: itemId, p_rotation: deg }).then(({ error }) => { if (error) console.error(error); });
       }
