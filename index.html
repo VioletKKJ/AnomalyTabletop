@@ -4203,7 +4203,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     return min === null ? 0 : min - 1;
   }
 
-  async function setLayer(type, id, newZ) {
+  async function setLayer(type, id, newZ, skipHistory) {
     const dataMap = type === 'token' ? tokenData : mapPieceData;
     const elMap = type === 'token' ? tokenEls : mapPieceEls;
     const item = dataMap.get(id);
@@ -4222,6 +4222,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       const cur = dataMap.get(id);
       if (cur) { cur.z = oldZ; reorderLayers(dataMap, elMap); }
       alert('Não foi possível mudar a camada: ' + error.message);
+    } else if (type === 'token' && !skipHistory && oldZ !== newZ) {
+      recordEdit('Alterar profundidade do token', () => setLayer('token', id, oldZ, true), () => setLayer('token', id, newZ, true));
     }
   }
 
@@ -4727,6 +4729,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
           }).filter(Boolean)
         : [{ id: itemId, el, x: origX, y: origY }];
       el._dragGroup = dragGroup;
+      el._historyDragStart = type === 'token' ? dragGroup.map(item => ({ id: item.id, x: item.x, y: item.y })) : null;
 
       const px = e.clientX, py = e.clientY;
       longPressTimer = setTimeout(() => {
@@ -4790,6 +4793,27 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
           sb.rpc('move_map_element', { p_user_id: currentUserId, p_element_id: item.id, p_x: x, p_y: y }).then(({ error }) => { if (error) console.error(error); });
         }
       });
+      const starts = el._historyDragStart || [];
+      delete el._historyDragStart;
+      if (type === 'token' && moved && starts.length) {
+        const ends = starts.map(st => {
+          const target = tokenEls.get(st.id);
+          return target ? { id: st.id, x: parseFloat(target.style.left) || 0, y: parseFloat(target.style.top) || 0 } : null;
+        }).filter(Boolean);
+        const applyPositions = async positions => {
+          for (const pos of positions) {
+            const target = tokenEls.get(pos.id), tok = tokenData.get(pos.id);
+            if (target) { target.style.left = pos.x + 'px'; target.style.top = pos.y + 'px'; }
+            if (tok) { tok.x = pos.x; tok.y = pos.y; }
+            const result = await sb.rpc('move_token', { p_user_id: currentUserId, p_token_id: pos.id, p_x: pos.x, p_y: pos.y });
+            if (result.error) throw result.error;
+          }
+          scheduleAttachedLightRefresh();
+        };
+        if (starts.some((st, i) => ends[i] && (Math.abs(st.x - ends[i].x) > .1 || Math.abs(st.y - ends[i].y) > .1))) {
+          recordEdit(starts.length > 1 ? 'Mover tokens' : 'Mover token', () => applyPositions(starts), () => applyPositions(ends));
+        }
+      }
     }
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
@@ -4809,6 +4833,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       const dataMap = type === 'token' ? tokenData : mapPieceData;
       const item = dataMap.get(itemId);
       origSize = item ? (item.size || Math.max(el.offsetWidth, el.offsetHeight)) : 64;
+      el._historyResizeStart = origSize;
     });
 
     handle.addEventListener('pointermove', (e) => {
@@ -4848,6 +4873,18 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
 
       if (type === 'token') {
         sb.rpc('resize_token', { p_user_id: currentUserId, p_token_id: itemId, p_size: finalSize }).then(({ error }) => { if (error) console.error(error); });
+        const startSize = el._historyResizeStart; delete el._historyResizeStart;
+        if (Number.isFinite(startSize) && Math.abs(startSize - finalSize) > .1) {
+          const applySize = async size => {
+            const tok = tokenData.get(itemId), target = tokenEls.get(itemId);
+            if (tok) tok.size = size;
+            const ratio = aspectRatios.get(imageForToken(tok)) || 1;
+            if (target) applyElementSize(target, size, ratio);
+            const result = await sb.rpc('resize_token', { p_user_id: currentUserId, p_token_id: itemId, p_size: size });
+            if (result.error) throw result.error;
+          };
+          recordEdit('Redimensionar token', () => applySize(startSize), () => applySize(finalSize));
+        }
       } else {
         sb.rpc('resize_map_element', { p_user_id: currentUserId, p_element_id: itemId, p_size: finalSize }).then(({ error }) => { if (error) console.error(error); });
       }
