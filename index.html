@@ -4081,6 +4081,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     selectedTokenOutlines.forEach((outline, id) => {
       if (!active.has(id)) { outline.remove(); selectedTokenOutlines.delete(id); }
     });
+    updateTokenQuickActionsPosition();
     if (active.size) selectedTokenOutlineRaf = requestAnimationFrame(updateSelectedTokenOutlines);
   }
   function refreshSelectedTokenOutlines() {
@@ -4116,6 +4117,85 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     selectedTokenIds.clear();
     refreshSelectedTokenOutlines();
   }
+
+  // Barra de ações rápidas: aparece apenas em telas touch/mobile e para um token único.
+  const tokenQuickActions = document.createElement('div');
+  tokenQuickActions.id = 'tokenQuickActions';
+  tokenQuickActions.setAttribute('aria-label', 'Ações rápidas do token');
+  tokenQuickActions.innerHTML = `
+    <button type="button" data-action="flip" aria-label="Flipar token" title="Flipar">⇋</button>
+    <button type="button" data-action="back" aria-label="Diminuir profundidade" title="Enviar para trás">↓</button>
+    <button type="button" data-action="front" aria-label="Aumentar profundidade" title="Trazer para frente">↑</button>
+    <button type="button" data-action="smaller" aria-label="Diminuir tamanho" title="Diminuir tamanho">−</button>
+    <button type="button" data-action="larger" aria-label="Aumentar tamanho" title="Aumentar tamanho">+</button>
+    <button type="button" data-action="prevState" aria-label="Estado anterior" title="Estado anterior">‹</button>
+    <button type="button" data-action="nextState" aria-label="Próximo estado" title="Próximo estado">›</button>`;
+  const quickStyle = document.createElement('style');
+  quickStyle.textContent = `
+    #tokenQuickActions{position:fixed;z-index:60010;display:none;align-items:center;gap:4px;padding:5px;border:1px solid var(--panel-border);border-radius:12px;background:rgba(24,25,34,.96);box-shadow:0 6px 22px rgba(0,0,0,.48);backdrop-filter:blur(12px);transform:translateX(-50%);touch-action:manipulation}
+    #tokenQuickActions button{width:36px;height:36px;min-width:36px;padding:0;justify-content:center;border-radius:8px;font-size:18px;font-weight:700;color:var(--text);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08)}
+    #tokenQuickActions button:active{background:var(--accent);color:#fff}
+    @media(min-width:701px){#tokenQuickActions{display:none!important}}
+  `;
+  document.head.appendChild(quickStyle);
+  document.body.appendChild(tokenQuickActions);
+
+  function updateTokenQuickActionsPosition() {
+    if (!window.matchMedia('(max-width:700px)').matches || currentRole !== 'mestre' ||
+        selectedTokenIds.size || !selectedEl || !selectedEl.classList.contains('token') ||
+        !selectedEl.isConnected || selectedEl.classList.contains('locked') ||
+        currentTool !== 'select' || document.body.classList.contains('iso-props-tool')) {
+      tokenQuickActions.style.display = 'none';
+      return;
+    }
+    const rect = selectedEl.getBoundingClientRect();
+    if (!rect.width || !rect.height) { tokenQuickActions.style.display = 'none'; return; }
+    tokenQuickActions.style.display = 'flex';
+    const width = tokenQuickActions.offsetWidth || 290;
+    const left = Math.max(width / 2 + 6, Math.min(window.innerWidth - width / 2 - 6, rect.left + rect.width / 2));
+    const top = rect.top > 86 ? rect.top - 49 : Math.min(window.innerHeight - 54, rect.bottom + 8);
+    tokenQuickActions.style.left = left + 'px';
+    tokenQuickActions.style.top = Math.max(6, top) + 'px';
+  }
+
+  tokenQuickActions.addEventListener('pointerdown', e => e.stopPropagation());
+  tokenQuickActions.addEventListener('click', async e => {
+    const button = e.target.closest('button[data-action]');
+    if (!button || !selectedEl || !selectedEl.classList.contains('token')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const id = selectedEl.dataset.id;
+    const tok = tokenData.get(id);
+    if (!tok) return;
+    switch (button.dataset.action) {
+      case 'flip':
+        applyTokenProps({ flip_x: !tok.flip_x }, id);
+        break;
+      case 'back':
+      case 'front': {
+        const front = button.dataset.action === 'front';
+        if (!Iso.moveTokenDepth(id, front)) setLayer('token', id, (tok.z || 0) + (front ? 1 : -1));
+        break;
+      }
+      case 'smaller':
+      case 'larger': {
+        const factor = button.dataset.action === 'larger' ? 1.05 : 1 / 1.05;
+        const size = Math.min(4096, Math.max(8, (Number(tok.size) || 64) * factor));
+        applyTokenProps({ size: Math.round(size * 100) / 100 }, id);
+        break;
+      }
+      case 'prevState':
+      case 'nextState': {
+        const count = (tok.states || []).length + 1;
+        if (count <= 1) break;
+        const current = Number(tok.active_state) || 0;
+        const next = (current + (button.dataset.action === 'nextState' ? 1 : -1) + count) % count;
+        await changeTokenStateWithHistory(id, next);
+        break;
+      }
+    }
+    updateTokenQuickActionsPosition();
+  });
 
   // Um clique no espaço vazio limpa a seleção múltipla de tokens.
   // Ctrl continua reservado para iniciar/estender a seleção por área.
