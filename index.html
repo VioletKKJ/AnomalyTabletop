@@ -4987,7 +4987,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
             thumb.style.backgroundImage = `url("${cleanUrl}")`;
           }
           thumb.addEventListener('click', async () => {
-            await sb.rpc('set_active_state', { p_user_id: currentUserId, p_token_id: id, p_state: idx });
+            await changeTokenStateWithHistory(id, idx);
             closeContextMenu();
           });
           tokenStatesRow.appendChild(thumb);
@@ -6775,6 +6775,24 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   }
 
 
+  async function changeTokenStateWithHistory(id, stateIndex, skipHistory) {
+    const tok = tokenData.get(id); if (!tok) return;
+    const previous = Number(tok.active_state) || 0;
+    if (previous === stateIndex) return;
+    const { error } = await sb.rpc('set_active_state', { p_user_id: currentUserId, p_token_id: id, p_state: stateIndex });
+    if (error) { console.error('Não foi possível mudar o estado do token:', error); return; }
+    tok.active_state = stateIndex; upsertTokenEl(tok);
+    if (!skipHistory) {
+      const applyState = async value => {
+        const result = await sb.rpc('set_active_state', { p_user_id: currentUserId, p_token_id: id, p_state: value });
+        if (result.error) throw result.error;
+        const current = tokenData.get(id);
+        if (current) { current.active_state = value; upsertTokenEl(current); }
+      };
+      recordEdit('Alterar estado do token', () => applyState(previous), () => applyState(stateIndex), 'token-state:' + id);
+    }
+  }
+
   // Atalhos de teclado para tokens selecionados.
   document.addEventListener('keydown', async (e) => {
     if (currentRole !== 'mestre' || currentTool !== 'select') return;
@@ -6799,13 +6817,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       if (!eligible.length) return;
       e.preventDefault();
       for (const tok of eligible) {
-        const { error } = await sb.rpc('set_active_state', {
-          p_user_id: currentUserId, p_token_id: tok.id, p_state: stateIndex
-        });
-        if (!error) {
-          tok.active_state = stateIndex;
-          upsertTokenEl(tok);
-        } else console.error('Não foi possível mudar o estado do token:', error);
+        await changeTokenStateWithHistory(tok.id, stateIndex);
       }
       return;
     }
