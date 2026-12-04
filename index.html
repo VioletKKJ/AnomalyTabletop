@@ -4743,9 +4743,26 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   async function restoreTokenSnapshot(snapshot, exists) {
     if (exists) {
       if (tokenData.has(snapshot.id)) return;
-      const { data, error } = await sb.from('tokens').insert(snapshot).select().single();
+      const stateOptions = (snapshot.state_options || []).filter(option => Number(option.index) > 0);
+      const insertData = Object.assign({}, snapshot);
+      delete insertData.state_options;
+      delete insertData._stateOptionsLoaded;
+      const { data, error } = await sb.from('tokens').insert(insertData).select().single();
       if (error) throw error;
-      if (data) upsertTokenEl(data);
+      if (data && stateOptions.length) {
+        const restored = await sb.rpc('restore_token_state_assets', {
+          p_user_id: currentUserId, p_token_id: data.id, p_states: stateOptions
+        });
+        if (restored.error) {
+          await sb.rpc('delete_token', { p_user_id: currentUserId, p_token_id: data.id });
+          throw restored.error;
+        }
+      }
+      if (data) {
+        data.state_options = snapshot.state_options || [];
+        data._stateOptionsLoaded = true;
+        upsertTokenEl(data);
+      }
     } else {
       if (!tokenData.has(snapshot.id)) return;
       const { error } = await sb.rpc('delete_token', { p_user_id: currentUserId, p_token_id: snapshot.id });
@@ -7059,8 +7076,10 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   }
 
   async function deleteTokenWithConfirm(id) {
-    const token = tokenData.get(id);
+    let token = tokenData.get(id);
     if (!token || !confirm('Apagar este elemento?')) return;
+    await loadTokenStateOptions(currentSceneId, true);
+    token = tokenData.get(id) || token;
     const { error } = await sb.rpc('delete_token', { p_user_id: currentUserId, p_token_id: id });
     if (error) { alert('Não foi possível apagar o token: ' + error.message); return; }
     const snapshot = historySnapshot(token);
