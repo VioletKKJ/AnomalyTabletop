@@ -1770,7 +1770,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     <div class="libHint">Arraste um token do mapa até aqui para guardá-lo. Para usar: botão de puxar, duplo clique ou arraste o card para o mapa.</div>
   </aside>
   <div id="libMenu" role="menu"></div>
-  <div id="libToast" class="hidden"></div>
+  <div id="libToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
   <div id="libMoveModal" class="hidden">
     <div class="card">
       <h2>Mover para…</h2>
@@ -4169,6 +4169,21 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     #mediaPanel .mdTabPanel.active{animation:vttTabReveal .18s ease-out both}
     #mediaPanel .mdTab{transition:background var(--vtt-motion-fast) ease,color var(--vtt-motion-fast) ease,border-color var(--vtt-motion-fast) ease,transform var(--vtt-motion-fast) ease}
     #mediaPanel .mdTab:active{transform:scale(.97)}
+
+    /* Indicadores de estado e confirmações discretas. */
+    @keyframes vttStatusPulse{
+      0%,100%{box-shadow:0 0 5px currentColor;opacity:1}
+      50%{box-shadow:0 0 11px currentColor;opacity:.72}
+    }
+    #connDot.connecting{color:#f0b84b;animation:vttStatusPulse 1.5s ease-in-out infinite}
+    #connDot.degraded{color:var(--danger);animation:vttStatusPulse 1.1s ease-in-out infinite}
+    #connDot.ok{color:var(--ok)}
+    #libToast:not(.hidden){animation:vttToastEnter .2s var(--vtt-motion-spring) both}
+    @keyframes vttToastEnter{
+      from{opacity:0;transform:translate(-50%,8px) scale(.97)}
+      to{opacity:1;transform:translate(-50%,0) scale(1)}
+    }
+
 
     /* Feedback de interação: sem alterar a geometria ou a lógica dos objetos. */
     .token .pieceContent,.token .pieceTint,.token .pieceVideo{
