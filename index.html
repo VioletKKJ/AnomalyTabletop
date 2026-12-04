@@ -364,7 +364,8 @@
 
   .mapPiece { position: absolute; touch-action: none; user-select: none; -webkit-user-drag: none; pointer-events: none; will-change: left, top; }
   body.map-editor-active .mapPiece { pointer-events: auto; cursor: grab; }
-  .mapPiece.dragging { opacity: .85; }
+  .mapPiece { transition: opacity 140ms ease, filter 140ms ease; }
+  .mapPiece.dragging { opacity: .9; filter: drop-shadow(0 8px 16px rgba(0,0,0,.58)) brightness(1.06); }
 
   .pieceImg, .pieceVideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none; }
   .pieceImg { background-size: contain; background-position: center; background-repeat: no-repeat; }
@@ -4149,6 +4150,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       78%{transform:translateY(1px) scale(.97)}
       100%{opacity:1;transform:translateY(0) scale(1)}
     }
+    @keyframes vttTokenStateFlash{0%{opacity:.62}45%{opacity:1}100%{opacity:1}}
     @keyframes vttPanelPop{
       0%{opacity:0;filter:blur(3px)}
       70%{opacity:1;filter:blur(.3px)}
@@ -4158,6 +4160,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       from{opacity:0;transform:translateY(4px)}
       to{opacity:1;transform:translateY(0)}
     }
+    .token.state-changed .pieceContent{animation:vttTokenStateFlash .42s ease-out}
+    .token.state-changed .pieceTint{animation:vttTokenStateFlash .42s ease-out}
     #tokenQuickActions{position:fixed;z-index:60010;display:none;flex-direction:column;align-items:center;gap:5px;padding:0;border:0;background:transparent;box-shadow:none;backdrop-filter:none;opacity:0;transform:translateX(12px) scale(.78);transform-origin:center left;touch-action:manipulation;pointer-events:none}
     #tokenQuickActions.visible{opacity:1;transform:translateX(0) scale(1);pointer-events:auto;animation:vttQuickEnter .58s var(--vtt-motion-spring) both}
     #tokenQuickActions button{width:34px;height:34px;min-width:34px;padding:0;justify-content:center;border-radius:50%;font-size:17px;font-weight:700;color:var(--text);background:rgba(24,25,34,.94);border:1px solid var(--panel-border);box-shadow:0 3px 10px rgba(0,0,0,.42);backdrop-filter:blur(8px);will-change:transform}
@@ -7046,6 +7050,14 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     const { error } = await sb.rpc('set_active_state', { p_user_id: currentUserId, p_token_id: id, p_state: stateIndex });
     if (error) { console.error('Não foi possível mudar o estado do token:', error); return; }
     tok.active_state = stateIndex; upsertTokenEl(tok);
+    const stateEl = tokenEls.get(id);
+    if (stateEl) {
+      stateEl.classList.remove('state-changed');
+      void stateEl.offsetWidth;
+      stateEl.classList.add('state-changed');
+      const clearStateFlash = () => stateEl.classList.remove('state-changed');
+      stateEl.addEventListener('animationend', clearStateFlash, { once: true });
+    }
     if (!skipHistory) {
       const applyState = async value => {
         const result = await sb.rpc('set_active_state', { p_user_id: currentUserId, p_token_id: id, p_state: value });
