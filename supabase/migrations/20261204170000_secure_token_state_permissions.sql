@@ -292,4 +292,55 @@ grant execute on function public.library_store_token(uuid,uuid,uuid) to authenti
 revoke all on function public.copy_token_state_assets(uuid,uuid,uuid) from public,anon;
 grant execute on function public.copy_token_state_assets(uuid,uuid,uuid) to authenticated;
 
+
+create or replace function public.restore_token_state_assets(p_user_id uuid,p_token_id uuid,p_states jsonb)
+returns void language plpgsql security definer
+set search_path to 'public','extensions'
+as $
+declare v_room uuid; v_active integer; v_url text;
+begin
+  if p_user_id is distinct from auth.uid() then raise exception 'Usuário inválido'; end if;
+  select s.room_id,t.active_state into v_room,v_active
+  from public.tokens t join public.scenes s on s.id=t.scene_id where t.id=p_token_id;
+  if v_room is null or not public._lib_is_room_master(p_user_id,v_room) then
+    raise exception 'Somente o mestre pode restaurar estados';
+  end if;
+  if jsonb_typeof(coalesce(p_states,'[]'::jsonb))<>'array' then raise exception 'Lista de estados inválida'; end if;
+  if jsonb_array_length(coalesce(p_states,'[]'::jsonb))>30 then raise exception 'Limite de estados excedido'; end if;
+  delete from public.token_state_assets where token_id=p_token_id;
+  insert into public.token_state_assets(token_id,state_index,asset_url)
+  select p_token_id,x.state_index,x.asset_url
+  from jsonb_to_recordset(coalesce(p_states,'[]'::jsonb)) as x(state_index integer,asset_url text)
+  where x.state_index>0 and x.asset_url is not null and length(x.asset_url)<=4096;
+  select asset_url into v_url from public.token_state_assets
+  where token_id=p_token_id and state_index=v_active;
+  update public.tokens set active_state_url=v_url where id=p_token_id;
+end;
+$;
+revoke all on function public.restore_token_state_assets(uuid,uuid,jsonb) from public,anon;
+grant execute on function public.restore_token_state_assets(uuid,uuid,jsonb) to authenticated;
+
+create or replace function public.get_player_token_states(p_user_id uuid,p_scene_id uuid)
+returns jsonb language plpgsql security definer
+set search_path to 'public','extensions'
+as $
+declare v_room uuid;
+begin
+  if p_user_id is distinct from auth.uid() then raise exception 'Usuário inválido'; end if;
+  select room_id into v_room from public.scenes where id=p_scene_id;
+  if v_room is null or not exists(select 1 from public.room_members rm
+    where rm.room_id=v_room and rm.user_id=p_user_id and rm.role<>'mestre') then
+    raise exception 'Sem permissão para consultar estados';
+  end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('token_id',t.id,'state_index',a.state_index,'asset_url',a.asset_url)
+    order by t.id,a.state_index) from public.tokens t
+    join public.token_state_assets a on a.token_id=t.id
+    where t.scene_id=p_scene_id and not coalesce(t.hidden,false)
+      and a.state_index=any(coalesce(t.player_allowed_states,array[]::integer[]))
+  ),'[]'::jsonb);
+end;
+$;
+revoke all on function public.get_player_token_states(uuid,uuid) from public,anon;
+grant execute on function public.get_player_token_states(uuid,uuid) to authenticated;
+
 commit;
