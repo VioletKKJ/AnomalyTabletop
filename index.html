@@ -4091,6 +4091,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     selectedTokenOutlines.clear();
     const hasToken = (selectedEl && selectedEl.classList.contains('token')) || selectedTokenIds.size > 0;
     if (hasToken) selectedTokenOutlineRaf = requestAnimationFrame(updateSelectedTokenOutlines);
+    const quickActions = document.getElementById('tokenQuickActions');
+    if (quickActions) quickActions.style.display = 'none';
   }
   function selectElement(el) {
     if (selectedEl && selectedEl !== el) selectedEl.classList.remove('selected');
