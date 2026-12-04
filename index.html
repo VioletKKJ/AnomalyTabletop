@@ -4743,7 +4743,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   async function restoreTokenSnapshot(snapshot, exists) {
     if (exists) {
       if (tokenData.has(snapshot.id)) return;
-      const stateOptions = (snapshot.state_options || []).filter(option => Number(option.index) > 0);
+      const stateOptions = (snapshot.state_options || [])
+        .filter(option => Number(option.index) > 0)
+        .map(option => ({ state_index: Number(option.index), asset_url: option.url }));
       const insertData = Object.assign({}, snapshot);
       delete insertData.state_options;
       delete insertData._stateOptionsLoaded;
