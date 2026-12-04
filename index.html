@@ -4130,11 +4130,53 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     <button type="button" data-action="front" aria-label="Aumentar profundidade" title="Trazer para frente">↑</button>`;
   const quickStyle = document.createElement('style');
   quickStyle.textContent = `
-    #tokenQuickActions{position:fixed;z-index:60010;display:none;flex-direction:column;align-items:center;gap:5px;padding:0;border:0;background:transparent;box-shadow:none;backdrop-filter:none;opacity:0;transform:translateX(7px) scale(.9);transform-origin:center left;transition:opacity .18s ease,transform .22s ease;touch-action:manipulation;pointer-events:none}
-    #tokenQuickActions.visible{opacity:1;transform:translateX(0) scale(1);pointer-events:auto}
-    #tokenQuickActions button{width:34px;height:34px;min-width:34px;padding:0;justify-content:center;border-radius:50%;font-size:17px;font-weight:700;color:var(--text);background:rgba(24,25,34,.94);border:1px solid var(--panel-border);box-shadow:0 3px 10px rgba(0,0,0,.42);backdrop-filter:blur(8px)}
-    #tokenQuickActions button:active{background:var(--accent);color:#fff}
+    :root{
+      --vtt-motion-fast:160ms;
+      --vtt-motion-medium:240ms;
+      --vtt-motion-spring:cubic-bezier(.2,.75,.3,1);
+      --vtt-motion-pop:cubic-bezier(.18,.89,.32,1.28);
+    }
+    @keyframes vttQuickEnter{
+      0%{opacity:0;transform:translateX(12px) scale(.78)}
+      58%{opacity:1;transform:translateX(-3px) scale(1.08)}
+      78%{transform:translateX(1px) scale(.98)}
+      100%{opacity:1;transform:translateX(0) scale(1)}
+    }
+    @keyframes vttActionBounce{
+      0%{opacity:0;transform:translateY(12px) scale(.72)}
+      58%{opacity:1;transform:translateY(-4px) scale(1.1)}
+      78%{transform:translateY(1px) scale(.97)}
+      100%{opacity:1;transform:translateY(0) scale(1)}
+    }
+    @keyframes vttPanelPop{
+      0%{opacity:0;transform:translateY(7px) scale(.97)}
+      70%{opacity:1;transform:translateY(-1px) scale(1.005)}
+      100%{opacity:1;transform:translateY(0) scale(1)}
+    }
+    @keyframes vttTabReveal{
+      from{opacity:0;transform:translateY(4px)}
+      to{opacity:1;transform:translateY(0)}
+    }
+    #tokenQuickActions{position:fixed;z-index:60010;display:none;flex-direction:column;align-items:center;gap:5px;padding:0;border:0;background:transparent;box-shadow:none;backdrop-filter:none;opacity:0;transform:translateX(12px) scale(.78);transform-origin:center left;touch-action:manipulation;pointer-events:none}
+    #tokenQuickActions.visible{opacity:1;transform:translateX(0) scale(1);pointer-events:auto;animation:vttQuickEnter .58s var(--vtt-motion-spring) both}
+    #tokenQuickActions button{width:34px;height:34px;min-width:34px;padding:0;justify-content:center;border-radius:50%;font-size:17px;font-weight:700;color:var(--text);background:rgba(24,25,34,.94);border:1px solid var(--panel-border);box-shadow:0 3px 10px rgba(0,0,0,.42);backdrop-filter:blur(8px);will-change:transform}
+    #tokenQuickActions.visible button{animation:vttActionBounce .62s var(--vtt-motion-pop) both}
+    #tokenQuickActions.visible button:nth-child(2){animation-delay:65ms}
+    #tokenQuickActions.visible button:nth-child(3){animation-delay:130ms}
+    #tokenQuickActions button:active{background:var(--accent);color:#fff;transform:scale(.92)}
+    #contextMenu.open,#boardContextMenu.open,#lightContextMenu.open,.ddMenu.open{animation:vttPanelPop .22s var(--vtt-motion-spring) both;transform-origin:top left}
+    #mediaPanel:not(.hidden),#isoPanel:not(.hidden),#itemsPanel:not(.hidden),#tokenPropsPanel:not(.hidden){animation:vttPanelPop .24s var(--vtt-motion-spring) both;transform-origin:top right}
+    #mediaPanel .mdTabPanel.active{animation:vttTabReveal .18s ease-out both}
+    #mediaPanel .mdTab{transition:background var(--vtt-motion-fast) ease,color var(--vtt-motion-fast) ease,border-color var(--vtt-motion-fast) ease,transform var(--vtt-motion-fast) ease}
+    #mediaPanel .mdTab:active{transform:scale(.97)}
+    button:not(:disabled):active,label.btn:active{transition-duration:90ms}
     @media(min-width:701px){#tokenQuickActions{display:none!important}}
+    @media(prefers-reduced-motion:reduce){
+      #tokenQuickActions.visible,#tokenQuickActions.visible button,
+      #contextMenu.open,#boardContextMenu.open,#lightContextMenu.open,.ddMenu.open,
+      #mediaPanel:not(.hidden),#isoPanel:not(.hidden),#itemsPanel:not(.hidden),#tokenPropsPanel:not(.hidden),
+      #mediaPanel .mdTabPanel.active{animation:none!important}
+    }
   `;
   document.head.appendChild(quickStyle);
   document.body.appendChild(tokenQuickActions);
