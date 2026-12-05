@@ -6751,6 +6751,10 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     if (!libStatesCtx) return;
     libStatesList.innerHTML = '';
     const item = libItems.get(libStatesCtx.id);
+    if (!item) {
+      libStatesList.textContent = 'Este token não está mais disponível na biblioteca.';
+      return;
+    }
     const entries = [{url:item.src_url,label:'1 · Original',index:0}, ...libStatesCtx.states.map((url,i)=>({url,label:(i+2)+' · Estado '+(i+1),index:i+1}))];
     entries.forEach(entry => {
       const wrap=document.createElement('div'); wrap.className='libStateEntry'+(libStatesCtx.active===entry.index?' active':'');
@@ -6779,12 +6783,29 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     });
   }
   async function addLibStateFile(file) {
-    if(!file||!libStatesCtx)return;
+    if (!file || !libStatesCtx) return;
+    // Captura o contexto desta operação. A janela pode ser fechada enquanto
+    // a imagem é lida/comprimida; não devemos depender da variável global.
+    const ctx = libStatesCtx;
     try {
-      const addUrl=async blob=>{const url=await uploadFileBlob(blob,'tokens',file.name);libStatesCtx.states.push(url);renderLibStates();};
-      if(await isAnimatedOrVideoFile(file)) await addUrl(file);
-      else {const raw=await fileToDataURL(file);openCropModal(raw,cropped=>openImageCompressionModal(cropped,'state',addUrl));}
-    } catch(err){alert('Não foi possível adicionar o estado: '+err.message);}
+      const addUrl = async blob => {
+        const url = await uploadFileBlob(blob, 'tokens', file.name);
+        ctx.states.push(url);
+        if (libStatesCtx === ctx) renderLibStates();
+      };
+      if (await isAnimatedOrVideoFile(file)) {
+        await addUrl(file);
+      } else {
+        const raw = await fileToDataURL(file);
+        if (libStatesCtx !== ctx) return;
+        openCropModal(raw, cropped => {
+          if (libStatesCtx !== ctx) return;
+          openImageCompressionModal(cropped, 'state', addUrl);
+        });
+      }
+    } catch (err) {
+      alert('Não foi possível adicionar o estado: ' + err.message);
+    }
   }
   async function saveLibStates() {
     if(!libStatesCtx)return;
