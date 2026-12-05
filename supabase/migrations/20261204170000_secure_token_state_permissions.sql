@@ -289,7 +289,7 @@ grant execute on function public.set_active_state(uuid,uuid,integer) to authenti
 revoke all on function public.add_token_state(uuid,uuid,text) from public,anon;
 grant execute on function public.add_token_state(uuid,uuid,text) to authenticated;
 revoke all on function public.library_store_token(uuid,uuid,uuid) from public,anon;
-grant execute on function public.library_store_token(uuid,uuid,uuid) to authenticated;
+grant execute on function public.library_store_token(uuid,uuid,uuid) to authenticated,anon;
 revoke all on function public.copy_token_state_assets(uuid,uuid,uuid) from public,anon;
 grant execute on function public.copy_token_state_assets(uuid,uuid,uuid) to authenticated;
 
