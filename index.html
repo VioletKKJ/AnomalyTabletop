@@ -7091,7 +7091,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     libToggle.innerHTML = v ? ico('chevleft', 18) : ico('library', 18);
     try { localStorage.setItem('tabletop_lib_open', v ? '1' : '0'); } catch (_) {}
     if (!v) { hideLibMenu(); libDrawer.classList.remove('drop-hot'); }
-    else if (!wasOpen && libUpdateNoticeCount) acknowledgeLibraryUpdates();
+    else if (!wasOpen && currentRole === 'mestre' && currentRoomId) {
+      loadLibrary().then(() => acknowledgeLibraryUpdates());
+    }
   }
   libToggle.addEventListener('click', () => setLibOpen(!libDrawer.classList.contains('open')));
   setLibOpen((function () { try { return localStorage.getItem('tabletop_lib_open') === '1'; } catch (_) { return false; } })());
