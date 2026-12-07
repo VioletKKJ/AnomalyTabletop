@@ -513,6 +513,28 @@
     transform: translateX(calc(-100% - 12px)); transition: transform .25s ease, box-shadow .15s, border-color .15s; }
   #libDrawer.open { transform: none; }
   #libDrawer.drop-hot { border-color: var(--ok); box-shadow: 0 0 0 2px var(--ok), 0 8px 30px rgba(0, 0, 0, 0.5); }
+
+  /* Biblioteca compacta em telas touch; desktop mantém o layout original. */
+  @media (max-width: 700px) {
+    #libDrawer {
+      left: 10px !important;
+      top: max(62px, calc(env(safe-area-inset-top, 0px) + 54px)) !important;
+      bottom: auto !important;
+      width: min(270px, calc(100vw - 76px)) !important;
+      height: min(58dvh, 480px) !important;
+      max-height: calc(100dvh - 86px - env(safe-area-inset-bottom, 0px)) !important;
+      padding: 9px !important;
+      gap: 7px !important;
+      border-radius: 12px !important;
+    }
+    #libGrid {
+      grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)) !important;
+      gap: 6px !important;
+    }
+    .libHint { font-size: 10px !important; line-height: 1.3 !important; }
+    body.lib-open #chatDock { left: calc(min(270px, 100vw - 76px) + 18px) !important; }
+  }
+
   #libToggle { position: absolute; left: calc(100% + 12px); top: calc(50% - 40px); padding: 10px 6px; font-size: 14px; color: var(--accent);
     background: var(--panel); border: 1px solid var(--panel-border); border-left: none; border-radius: 0 10px 10px 0; }
   #libDrawer.open #libToggle { left: calc(100% + 0px); }
