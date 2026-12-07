@@ -549,6 +549,9 @@
   .libCrumb.dropTarget { background: rgba(0, 230, 118, 0.18); }
   #libGrid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; align-content: start; padding: 2px; touch-action: pan-y; }
   .libEmpty { grid-column: 1 / -1; text-align: center; color: var(--text-dim); font-size: 12px; padding: 22px 8px; line-height: 1.5; }
+  .libUpdatedBadge { position:absolute; top:5px; left:5px; z-index:2; padding:3px 6px; border-radius:6px;
+    background:rgba(0,230,118,.16); border:1px solid rgba(0,230,118,.38); color:#9af0c2; font-size:9px; font-weight:700;
+    letter-spacing:.15px; pointer-events:none; box-shadow:0 2px 8px rgba(0,0,0,.28); }
   .libCard { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border-radius: 10px;
     border: 1px solid var(--panel-border); background: rgba(255, 255, 255, 0.03); cursor: pointer; transition: border-color .15s, background .15s; }
   .libCard:hover { border-color: rgba(157, 78, 223, 0.55); background: rgba(157, 78, 223, 0.08); }
@@ -6551,6 +6554,40 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   let libDrag = null;           // { kind: 'item' | 'folder', id } durante o arrastar
   let libMoveCtx = null;
   let libToastTimer = null;
+  let libUpdatedItemIds = new Set();
+  let libUpdateNoticeCount = 0;
+
+  function libraryItemSignature(item) {
+    return JSON.stringify({ name:item.name, src_url:item.src_url, size:item.size, rotation:item.rotation,
+      flip_x:item.flip_x, states:item.states || [], active_state:item.active_state, tint:item.tint,
+      tint_amount:item.tint_amount, opacity:item.opacity, vision_enabled:item.vision_enabled,
+      vision_radius:item.vision_radius, name_hidden:item.name_hidden,
+      player_allowed_states:item.player_allowed_states || [] });
+  }
+
+  function trackLibraryUpdates(items) {
+    if (!currentRoomId) return;
+    const key = 'anomaly_lib_snapshot_v1_' + currentRoomId;
+    let previous = null;
+    try { previous = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) {}
+    const next = {};
+    (items || []).forEach(item => {
+      const signature = libraryItemSignature(item);
+      next[item.id] = signature;
+      if (previous && previous[item.id] && previous[item.id] !== signature) libUpdatedItemIds.add(item.id);
+    });
+    try { localStorage.setItem(key, JSON.stringify(next)); } catch (_) {}
+    libUpdateNoticeCount = libUpdatedItemIds.size;
+  }
+
+  function acknowledgeLibraryUpdates() {
+    if (!libUpdatedItemIds.size) return;
+    const count = libUpdatedItemIds.size;
+    libUpdatedItemIds.clear();
+    libUpdateNoticeCount = 0;
+    renderLibrary();
+    showLibToast(count === 1 ? '1 token foi atualizado no tabuleiro' : count + ' tokens foram atualizados no tabuleiro');
+  }
 
   // ---------- spawn onde a câmera está olhando ----------
   function aspectFor(url) {
@@ -6659,6 +6696,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     const r = await libRpc('library_list', { p_room_id: currentRoomId }, true);
     if (!r.ok || !r.data) return;
     libFolders = new Map((r.data.folders || []).map((f) => [f.id, f]));
+    trackLibraryUpdates(r.data.items || []);
     libItems = new Map((r.data.items || []).map((i) => [i.id, i]));
     if (libFolderId && !libFolders.has(libFolderId)) libFolderId = null;
     renderLibrary();
@@ -6718,6 +6756,12 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   function buildItemCard(it) {
     const card = document.createElement('div');
     card.className = 'libCard'; card.title = it.name; card.draggable = true;
+    if (libUpdatedItemIds.has(it.id)) {
+      const updateBadge = document.createElement('span');
+      updateBadge.className = 'libUpdatedBadge';
+      updateBadge.textContent = 'Atualizado';
+      card.appendChild(updateBadge);
+    }
 
     const thumb = document.createElement('div');
     thumb.className = 'libThumb';
@@ -7041,11 +7085,13 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
 
   // ---------- abrir / fechar a gaveta ----------
   function setLibOpen(v) {
+    const wasOpen = libDrawer.classList.contains('open');
     libDrawer.classList.toggle('open', v);
     document.body.classList.toggle('lib-open', !!v);
     libToggle.innerHTML = v ? ico('chevleft', 18) : ico('library', 18);
     try { localStorage.setItem('tabletop_lib_open', v ? '1' : '0'); } catch (_) {}
     if (!v) { hideLibMenu(); libDrawer.classList.remove('drop-hot'); }
+    else if (!wasOpen && libUpdateNoticeCount) acknowledgeLibraryUpdates();
   }
   libToggle.addEventListener('click', () => setLibOpen(!libDrawer.classList.contains('open')));
   setLibOpen((function () { try { return localStorage.getItem('tabletop_lib_open') === '1'; } catch (_) { return false; } })());
