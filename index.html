@@ -7370,6 +7370,84 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     if (!tokens.length) return;
 
     const key = e.key;
+    if (key.toLowerCase() === 'g' && tokens.length > 1) {
+      const entries = tokens.map(tok => {
+        const el = tokenEls.get(tok.id);
+        if (!el || !el.isConnected || tok.hidden || tok.locked) return null;
+        return {
+          id: tok.id,
+          el,
+          tok,
+          x: Number(tok.x) || 0,
+          y: Number(tok.y) || 0,
+          w: Math.max(8, el.offsetWidth || Number(tok.size) || 64),
+          h: Math.max(8, el.offsetHeight || Number(tok.size) || 64)
+        };
+      }).filter(Boolean);
+      if (entries.length < 2) return;
+      e.preventDefault();
+
+      // Organiza os tokens em uma grade compacta, mantendo o centro do conjunto.
+      const columns = Math.ceil(Math.sqrt(entries.length));
+      const rows = Math.ceil(entries.length / columns);
+      const gap = 16;
+      const cellW = Math.max(...entries.map(item => item.w));
+      const cellH = Math.max(...entries.map(item => item.h));
+      const totalW = columns * cellW + (columns - 1) * gap;
+      const totalH = rows * cellH + (rows - 1) * gap;
+      const minX = Math.min(...entries.map(item => item.x));
+      const minY = Math.min(...entries.map(item => item.y));
+      const maxX = Math.max(...entries.map(item => item.x + item.w));
+      const maxY = Math.max(...entries.map(item => item.y + item.h));
+      const centerX = (minX + maxX) / 2;
+      const centerY = (minY + maxY) / 2;
+
+      const before = entries.map(item => ({ id: item.id, x: item.x, y: item.y }));
+      const after = entries.map((item, index) => {
+        const row = Math.floor(index / columns);
+        const col = index % columns;
+        const itemsInRow = Math.min(columns, entries.length - row * columns);
+        const rowOffset = (columns - itemsInRow) * (cellW + gap) / 2;
+        return {
+          id: item.id,
+          x: centerX - totalW / 2 + rowOffset + col * (cellW + gap) + (cellW - item.w) / 2,
+          y: centerY - totalH / 2 + row * (cellH + gap) + (cellH - item.h) / 2
+        };
+      });
+
+      const applyPositions = async positions => {
+        const results = await Promise.all(positions.map(pos =>
+          sb.rpc('move_token', {
+            p_user_id: currentUserId,
+            p_token_id: pos.id,
+            p_x: pos.x,
+            p_y: pos.y
+          })
+        ));
+        const failed = results.find(result => result.error);
+        if (failed) throw failed.error;
+        positions.forEach(pos => {
+          const el = tokenEls.get(pos.id);
+          const tok = tokenData.get(pos.id);
+          if (el) {
+            el.style.left = pos.x + 'px';
+            el.style.top = pos.y + 'px';
+          }
+          if (tok) { tok.x = pos.x; tok.y = pos.y; }
+        });
+        scheduleAttachedLightRefresh();
+      };
+
+      try {
+        await applyPositions(after);
+        recordEdit('Organizar tokens', () => applyPositions(before), () => applyPositions(after));
+      } catch (err) {
+        console.error('Falha ao organizar tokens:', err);
+        alert('Não foi possível organizar todos os tokens. Verifique a conexão e tente novamente.');
+      }
+      return;
+    }
+
     const number = /^[0-9]$/.test(key) ? Number(key) : null;
     if (number !== null) {
       // 1 = imagem original; 2-9 = estados 1-8; 0 = estado 9 (10ª imagem).
