@@ -194,6 +194,12 @@
   button.door-btn.active { background: var(--door); color: #000; font-weight: 700; }
   input[type=file] { display: none; }
 
+  #waitScreenOverlay { position:fixed; inset:0; z-index:100000; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(5,6,10,.97); backdrop-filter:blur(12px); text-align:center; }
+  #waitScreenOverlay.hidden { display:none !important; }
+  #waitScreenOverlay .waitScreenCard { max-width:min(620px,90vw); }
+  #waitScreenOverlay .waitScreenTitle { margin:0 0 12px; color:#f2edf8; font-size:clamp(20px,4vw,30px); font-weight:750; letter-spacing:.3px; }
+  #waitScreenOverlay .waitScreenMessage { margin:0; color:#c5c0d0; font-size:clamp(14px,2.5vw,17px); line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+
   #boardWrap { position: fixed; inset: 0; overflow: hidden; touch-action: none;
     background: radial-gradient(circle at center, #181a24 0%, #0d0e12 100%); }
   #board { position: absolute; top: 0; left: 0; transform-origin: 0 0; will-change: transform; width: 1px; height: 1px; }
@@ -1480,6 +1486,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
           <div class="ddLabel mestre-only">Câmera</div>
           <button id="camPullBtn" class="mestre-only" type="button" title="Centraliza a câmera de todos os jogadores na sua">Puxar jogadores</button>
           <button id="camLiveBtn" class="mestre-only" type="button" title="Os jogadores seguem a sua câmera em tempo real">Câmera ao vivo: OFF</button>
+          <button id="waitScreenBtn" class="mestre-only" type="button" title="Escurece a tela dos jogadores e mostra uma mensagem de espera">Tela de espera: OFF</button>
           <div class="ddLabel">Mesa</div>
           <button id="managePlayersBtn" class="mestre-only hidden" type="button">Jogadores</button>
           <button id="playerPreviewBtn" class="mestre-only" type="button">Ver como player</button>
@@ -2556,8 +2563,36 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     g.dynFog = g.dynFog === true || g.dynFog === 'true';
     g.ambient = Math.min(0.95, Math.max(0, parseFloat(g.ambient) || 0)); // escuridão ambiente da cena (motor de luz)
     g.iso = normalizeIso(g.iso);
+    g.waitScreen = g.waitScreen === true || g.waitScreen === 'true';
+    g.waitMessage = String(g.waitMessage || 'Aguarde um momento...').slice(0, 240);
     return g;
   }
+
+  const waitScreenOverlay = document.createElement('div');
+  waitScreenOverlay.id = 'waitScreenOverlay';
+  waitScreenOverlay.className = 'hidden';
+  waitScreenOverlay.innerHTML = '<div class="waitScreenCard"><h2 class="waitScreenTitle">Aguarde</h2><p class="waitScreenMessage"></p></div>';
+  document.body.appendChild(waitScreenOverlay);
+  function applyWaitScreen() {
+    const active = !!(gridConfig && gridConfig.waitScreen) && currentRole !== 'mestre';
+    waitScreenOverlay.classList.toggle('hidden', !active);
+    waitScreenOverlay.querySelector('.waitScreenMessage').textContent = gridConfig.waitMessage || 'Aguarde um momento...';
+    const btn = document.getElementById('waitScreenBtn');
+    if (btn) btn.textContent = 'Tela de espera: ' + (gridConfig.waitScreen ? 'ON' : 'OFF');
+  }
+  const waitScreenBtn = document.getElementById('waitScreenBtn');
+  if (waitScreenBtn) waitScreenBtn.addEventListener('click', () => {
+    if (currentRole !== 'mestre' || !currentSceneId) return;
+    if (gridConfig.waitScreen) gridConfig.waitScreen = false;
+    else {
+      const message = window.prompt('Mensagem exibida aos jogadores:', gridConfig.waitMessage || 'Aguarde um momento...');
+      if (message === null) return;
+      gridConfig.waitMessage = String(message).trim().slice(0, 240) || 'Aguarde um momento...';
+      gridConfig.waitScreen = true;
+    }
+    applyWaitScreen();
+    saveGrid();
+  });
 
   function gridStorageKey(sceneId) { return 'tabletop_grid_' + sceneId; }
 
@@ -2575,6 +2610,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     syncAmbientUI(); markLightingDirty();
     applyEnvironment(); syncEnvUI();
     Iso.sync();
+    applyWaitScreen();
   }
 
   function broadcastGrid(sceneId, cfg) {
@@ -6011,6 +6047,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         syncAmbientUI(); markLightingDirty();
         applyEnvironment();
         Iso.sync();
+        applyWaitScreen();
       })
       .on('broadcast', { event: 'iso_patch' }, ({ payload }) => Iso.onPatch(payload))
       .on('broadcast', { event: 'item_view' }, ({ payload }) => Items.onMirror(payload))
@@ -10304,6 +10341,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     window.addEventListener('resize',()=>{if(input)place()});window.addEventListener('scroll',()=>{if(input)place()},true);
   })();
 
+  applyWaitScreen();
   applyZoom(); drawGrid();
   const savedUrl = localStorage.getItem('tabletop_sb_url') || '';
   const savedKey = localStorage.getItem('tabletop_sb_key') || '';
