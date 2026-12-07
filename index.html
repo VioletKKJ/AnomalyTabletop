@@ -7378,8 +7378,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
           id: tok.id,
           el,
           tok,
-          x: Number(tok.x) || 0,
-          y: Number(tok.y) || 0,
+          x: parseFloat(el.style.left) || 0,
+          y: parseFloat(el.style.top) || 0,
           w: Math.max(8, el.offsetWidth || Number(tok.size) || 64),
           h: Math.max(8, el.offsetHeight || Number(tok.size) || 64)
         };
