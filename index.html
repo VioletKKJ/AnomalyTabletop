@@ -5336,9 +5336,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     if (type === 'token') {
       const tok = tokenData.get(id);
       tokenStatesRow.innerHTML = '';
-      menuAddState.style.display = 'none';
+      menuAddState.style.display = currentRole === 'mestre' ? 'block' : 'none';
       tokenStatesRow.style.display = 'none';
-      statesHr.style.display = 'none';
+      statesHr.style.display = currentRole === 'mestre' ? 'block' : 'none';
       if (tok && !tok._stateOptionsLoaded) {
         loadTokenStateOptions(currentSceneId, true).then(() => {
           if (contextTarget && contextTarget.type === 'token' && contextTarget.id === id) openContextMenu('token', id, clientX, clientY);
@@ -5459,8 +5459,59 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     closeContextMenu();
   });
 
-  menuAddState.addEventListener('click', () => {});
-  stateInput.addEventListener('change', () => { stateInput.value = ''; });
+  let pendingStateTokenId = null;
+
+  menuAddState.addEventListener('click', () => {
+    if (currentRole !== 'mestre' || !contextTarget || contextTarget.type !== 'token') return;
+    pendingStateTokenId = contextTarget.id;
+    stateInput.value = '';
+    stateInput.click();
+  });
+
+  async function uploadStateToToken(file, tokenId) {
+    if (!file || !tokenId || currentRole !== 'mestre') return;
+    try {
+      const url = await uploadFileBlob(file, 'tokens', file.name);
+      const { error } = await sb.rpc('add_token_state', {
+        p_user_id: currentUserId,
+        p_token_id: tokenId,
+        p_url: url
+      });
+      if (error) throw error;
+
+      const { data, error: fetchError } = await sb.from('tokens').select('*').eq('id', tokenId).single();
+      if (fetchError) throw fetchError;
+      if (data) upsertTokenEl(data);
+
+      tokenStateOptionsLoadedScene = null;
+      await loadTokenStateOptions(currentSceneId, true);
+      const updated = tokenData.get(tokenId);
+      if (updated) upsertTokenEl(updated);
+      showLibToast('Estado adicionado ao token');
+    } catch (err) {
+      alert('Não foi possível adicionar o estado: ' + (err.message || err));
+    }
+  }
+
+  stateInput.addEventListener('change', async () => {
+    const file = stateInput.files && stateInput.files[0];
+    const tokenId = pendingStateTokenId;
+    stateInput.value = '';
+    pendingStateTokenId = null;
+    if (!file || !tokenId) return;
+    try {
+      if (await isAnimatedOrVideoFile(file)) {
+        await uploadStateToToken(file, tokenId);
+      } else {
+        const raw = await fileToDataURL(file);
+        openCropModal(raw, cropped => {
+          openImageCompressionModal(cropped, 'state', blob => uploadStateToToken(blob, tokenId));
+        });
+      }
+    } catch (err) {
+      alert('Não foi possível preparar o estado: ' + (err.message || err));
+    }
+  });
 
   mapPieceInput.addEventListener('change', async (e) => {
     const file = e.target.files[0]; mapPieceInput.value = '';
