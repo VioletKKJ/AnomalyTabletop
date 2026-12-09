@@ -209,6 +209,8 @@
   #mapPiecesLayer { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
   body.map-editor-active #mapPiecesLayer { pointer-events: auto; }
 
+  #tokenShadowsLayer { position: absolute; inset: 0; z-index: 9999; pointer-events: none; overflow: visible; }
+  .tokenSilhouetteShadow { position: absolute; left: 0; top: 0; background: #000; pointer-events: none; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; transform-origin: center center; }
   #tokensLayer { position: absolute; inset: 0; z-index: 10000; pointer-events: none; }
   #tokensLayer > * { pointer-events: auto; }
   /* A seleção acompanha a silhueta visível do PNG, sem desenhar um retângulo ao redor. */
@@ -1602,6 +1604,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     <div id="board">
       <div id="mapPiecesLayer"></div>
       <div id="gridLayer"></div>
+      <div id="tokenShadowsLayer"></div>
       <div id="tokensLayer"></div>
       <div id="envVoid"></div>
       <div id="envTint" class="envLayer"></div>
@@ -1791,6 +1794,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       <button type="button" data-weather="fog"><i><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M16 17H7M17 21H9"/></svg></i>Neblina</button>
       <button type="button" data-weather="ash"><i><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4.1 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></i>Cinzas</button>
     </div>
+
+    <div class="envSection">Sombras</div>
+    <div class="envRow"><span class="lb">Direção da luz</span><input type="range" id="envShadowDirection" min="0" max="359" step="1"><span class="val" id="envShadowDirectionVal">135°</span></div>
 
     <div class="envSection">Ajuste fino</div>
     <div class="envRow"><span class="lb">Cor</span><input type="color" id="envTintInp" value="#ffffff"><input type="range" id="envTintAmt" min="0" max="100" step="1"><span class="val" id="envTintAmtVal"></span></div>
@@ -3968,7 +3974,62 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   }
 
   function lightingTick() {
-    requestAnimationFrame(lightingTick);
+    // Sombras de silhueta dos tokens: uma projeção global e uma por luz independente.
+  const tokenShadowsLayer = document.getElementById('tokenShadowsLayer');
+  const tokenSilhouetteShadows = new Map();
+  function updateTokenSilhouetteShadows() {
+    if (!tokenShadowsLayer) return;
+    const liveKeys = new Set();
+    const env = normalizeEnv(gridConfig && gridConfig.env);
+    const globalRad = env.shadowDirection * Math.PI / 180;
+    const globalDx = -Math.cos(globalRad) * 22;
+    const globalDy = -Math.sin(globalRad) * 22;
+    const lights = (cachedLights || []).filter(l => !l.token_id || tokenData.has(l.token_id));
+    tokenData.forEach((tok, id) => {
+      const tokenEl = tokenEls.get(id);
+      const url = imageForToken(tok);
+      const cleanUrl = url ? url.replace(/^http:\/\//, 'https://') : '';
+      if (!tokenEl || !tokenEl.isConnected || !cleanUrl || isVideoUrl(cleanUrl) ||
+          (tok.hidden && document.body.classList.contains('jogador')) ||
+          Number(tok.opacity == null ? 1 : tok.opacity) <= 0.01) return;
+      const left = parseFloat(tokenEl.style.left) || 0, top = parseFloat(tokenEl.style.top) || 0;
+      const width = tokenEl.offsetWidth || Number(tok.size) || 64, height = tokenEl.offsetHeight || Number(tok.size) || 64;
+      const sources = [{ key: 'ambient', dx: globalDx, dy: globalDy, opacity: 0.22 }];
+      lights.forEach(light => {
+        const pos = getResolvedLightPosition(light), cx = left + width / 2, cy = top + height / 2;
+        const vx = cx - pos.x, vy = cy - pos.y, dist = Math.hypot(vx, vy), radius = Number(light.radius) || 350;
+        if (dist < 1 || dist > radius * 1.3) return;
+        const intensity = Math.max(0.15, Math.min(1, lightIntensity(light)));
+        const length = Math.max(10, Math.min(52, radius * 0.12));
+        sources.push({ key: 'light:' + light.id, dx: vx / dist * length, dy: vy / dist * length, opacity: 0.2 * intensity });
+      });
+      sources.forEach(source => {
+        const key = String(id) + '|' + source.key; liveKeys.add(key);
+        let shadow = tokenSilhouetteShadows.get(key);
+        if (!shadow) {
+          shadow = document.createElement('div'); shadow.className = 'tokenSilhouetteShadow';
+          shadow.setAttribute('aria-hidden', 'true'); tokenShadowsLayer.appendChild(shadow); tokenSilhouetteShadows.set(key, shadow);
+        }
+        if (shadow.dataset.src !== cleanUrl) {
+          const mask = 'url("' + cleanUrl.replace(/"/g, '%22') + '")';
+          shadow.style.webkitMaskImage = mask; shadow.style.maskImage = mask; shadow.dataset.src = cleanUrl;
+        }
+        shadow.style.left = (left + source.dx) + 'px'; shadow.style.top = (top + source.dy) + 'px';
+        shadow.style.width = width + 'px'; shadow.style.height = height + 'px';
+        shadow.style.opacity = String(source.opacity * Math.max(0, Math.min(1, Number(tok.opacity == null ? 1 : tok.opacity))));
+        shadow.style.transform = 'rotate(' + (tok.rotation || 0) + 'deg) scaleX(' + (tok.flip_x ? -1 : 1) + ')';
+        shadow.style.display = 'block';
+      });
+    });
+    tokenSilhouetteShadows.forEach((el, key) => { if (!liveKeys.has(key)) { el.remove(); tokenSilhouetteShadows.delete(key); } });
+  }
+  function tokenSilhouetteShadowTick() {
+    updateTokenSilhouetteShadows();
+    requestAnimationFrame(tokenSilhouetteShadowTick);
+  }
+  requestAnimationFrame(tokenSilhouetteShadowTick);
+
+  requestAnimationFrame(lightingTick);
     const ambient = (gridConfig && gridConfig.ambient) || 0;
     const dynFog = !!(gridConfig && gridConfig.dynFog);
     const isMaster = currentRole === 'mestre';
@@ -7712,7 +7773,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     fog:    { tint: '#c3cad3', amount: 0.28, kind: 'fog',  int: 0.6,  wind: 0.1,  lightning: false },
     ash:    { tint: '#6a5a50', amount: 0.32, kind: 'ash',  int: 0.5,  wind: 0.1,  lightning: false }
   };
-  const ENV_DEFAULT = { time: 'dia', weather: 'none', tint: '#ffffff', tintAmount: 0, darkness: 0, vignette: 0, weatherIntensity: 0.6, wind: 0, lightning: false };
+  const ENV_DEFAULT = { time: 'dia', weather: 'none', tint: '#ffffff', tintAmount: 0, darkness: 0, vignette: 0, weatherIntensity: 0.6, wind: 0, lightning: false, shadowDirection: 135 };
 
   function clampN(v, lo, hi, d) { v = parseFloat(v); return isNaN(v) ? d : Math.min(hi, Math.max(lo, v)); }
   function normalizeEnv(raw) {
@@ -7726,7 +7787,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       vignette: clampN(raw.vignette, 0, 1, 0),
       weatherIntensity: clampN(raw.weatherIntensity, 0.1, 1, 0.6),
       wind: clampN(raw.wind, -1, 1, 0),
-      lightning: raw.lightning === true || raw.lightning === 'true'
+      lightning: raw.lightning === true || raw.lightning === 'true',
+      shadowDirection: ((Math.round(clampN(raw.shadowDirection, 0, 359, 135)) % 360) + 360) % 360
     };
   }
 
@@ -7916,6 +7978,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   const envWindInp = document.getElementById('envWindInp');
   const envWindVal = document.getElementById('envWindVal');
   const envLightningInp = document.getElementById('envLightningInp');
+  const envShadowDirectionInp = document.getElementById('envShadowDirection');
+  const envShadowDirectionVal = document.getElementById('envShadowDirectionVal');
 
   function placeEnvPanel() {
     const r = envBtn.getBoundingClientRect();
@@ -7947,6 +8011,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     set(envIntInp, Math.round(e.weatherIntensity * 100)); envIntVal.textContent = Math.round(e.weatherIntensity * 100) + '%';
     set(envWindInp, Math.round(e.wind * 100)); envWindVal.textContent = Math.round(e.wind * 100);
     envLightningInp.checked = e.lightning;
+    set(envShadowDirectionInp, e.shadowDirection); envShadowDirectionVal.textContent = e.shadowDirection + '°';
   }
 
   function setEnv(patch) {
@@ -7975,6 +8040,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   envIntInp.addEventListener('input', () => setEnv({ weatherIntensity: envIntInp.value / 100 }));
   envWindInp.addEventListener('input', () => setEnv({ wind: envWindInp.value / 100 }));
   envLightningInp.addEventListener('change', () => setEnv({ lightning: envLightningInp.checked }));
+  envShadowDirectionInp.addEventListener('input', () => { envShadowDirectionVal.textContent = envShadowDirectionInp.value + '°'; setEnv({ shadowDirection: Number(envShadowDirectionInp.value) }); });
   document.getElementById('envReset').addEventListener('click', () => setEnv(ENV_DEFAULT));
 
 
