@@ -10467,10 +10467,6 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     setupError.textContent = '';
     loginError.textContent = '';
     connDot.classList.remove('ok');
-    const previousButtonText = btnConnect.textContent;
-    btnConnect.disabled = true;
-    btnConnect.textContent = 'Conectando...';
-
     if (!url || !key) {
       setupError.textContent = 'Informe a URL e a chave pública (anon/publishable) do Supabase.';
       setupOverlay.classList.remove('hidden');
@@ -10484,6 +10480,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       return;
     }
 
+    const previousButtonText = btnConnect.textContent;
+    btnConnect.disabled = true;
+    btnConnect.textContent = 'Conectando...';
     try {
       if (!window.supabase || typeof window.supabase.createClient !== 'function') {
         throw new Error('A biblioteca do Supabase não carregou. Verifique sua conexão e tente recarregar a página.');
