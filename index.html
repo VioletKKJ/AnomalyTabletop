@@ -1143,7 +1143,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   /* ===== Sombras dos tokens (silhueta real, filhas do próprio token: herdam posição e profundidade) ===== */
   .tokenShadowWrap { position: absolute; inset: 0; pointer-events: none; opacity: var(--tok-op, 1); }
   .token.tokenHidden .tokenShadowWrap { opacity: calc(var(--tok-op, 1) * .42); }
-  .tokenShadow { position: absolute; inset: 0; pointer-events: none; transform-origin: center; }
+  .tokenShadow { position: absolute; inset: 0; pointer-events: none; transform-origin: 50% 88%; }
   .tokenShadow > i { position: absolute; inset: 0; display: block; background: #000;
     -webkit-mask-image: var(--sh-mask); mask-image: var(--sh-mask); -webkit-mask-size: contain; mask-size: contain;
     -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
@@ -3912,7 +3912,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         const cx = r.l + r.w / 2, cy = r.t + r.h / 2, S = Math.max(r.w, r.h);
         if (env.shadowOn) {
           const a = env.shadowAngle * Math.PI / 180;
-          list.push({ dx: Math.cos(a) * S * 0.14, dy: Math.sin(a) * S * 0.14, a: 0.32, blur: S * 0.015 });
+          const ux = Math.cos(a), uy = Math.sin(a);
+          list.push({ dx: ux * S * 0.10, dy: uy * S * 0.10, a: 0.30, blur: S * 0.022,
+            angle: Math.atan2(ux, -uy) * 180 / Math.PI, squash: 0.62 });
         }
         const near = [];
         lights.forEach((L) => {
@@ -3925,13 +3927,15 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         });
         near.sort((p, q) => q.a - p.a).slice(0, SHADOW_MAX_LIGHTS).forEach((n) => {
           const len = S * (0.10 + 0.30 * (1 - n.k));
-          list.push({ dx: n.ux * len, dy: n.uy * len, a: n.a, blur: S * (0.015 + 0.03 * (1 - n.k)) });
+          list.push({ dx: n.ux * len * 0.45, dy: n.uy * len * 0.45, a: n.a * 0.88,
+            blur: S * (0.022 + 0.035 * (1 - n.k)),
+            angle: Math.atan2(n.ux, -n.uy) * 180 / Math.PI, squash: 0.58 });
         });
         const sum = list.reduce((s, x) => s + x.a, 0);
         if (sum > SHADOW_BUDGET) { const f = SHADOW_BUDGET / sum; list.forEach((x) => { x.a *= f; }); }
       }
       const rot = +tok.rotation || 0, flip = tok.flip_x ? -1 : 1;
-      const sig = clean + '|' + rot + '|' + flip + '|' + list.map((x) => [x.dx, x.dy, x.a, x.blur].map((v) => v.toFixed(1)).join(',')).join(';');
+      const sig = clean + '|' + rot + '|' + flip + '|' + list.map((x) => [x.dx, x.dy, x.a, x.blur, x.angle || 0, x.squash || 1].map((v) => v.toFixed(1)).join(',')).join(';');
       if (el._shSig === sig) return;
       el._shSig = sig;
       let wrap = el._shWrap;
@@ -3947,7 +3951,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         const s = wrap.children[i], x = list[i];
         if (!x) { s.style.display = 'none'; continue; }
         s.style.display = '';
-        s.style.transform = 'translate(' + x.dx.toFixed(1) + 'px,' + x.dy.toFixed(1) + 'px) rotate(' + rot + 'deg) scaleX(' + flip + ')';
+        const projection = x.angle || 0, squash = x.squash || 1;
+        s.style.transform = 'translate(' + x.dx.toFixed(1) + 'px,' + x.dy.toFixed(1) + 'px) rotate(' + (rot + projection) + 'deg) scaleX(' + flip + ') scaleY(' + squash + ')';
         s.style.opacity = x.a.toFixed(3);
         s.style.filter = x.blur > 0.3 ? 'blur(' + x.blur.toFixed(1) + 'px)' : '';
       }
