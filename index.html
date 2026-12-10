@@ -3902,7 +3902,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     return false;
   }
   function updateShadows() {
-    if (!tokenEls.size) return;
+    if (!tokenEls.size && !(isoOn() && gridConfig?.iso?.props?.length)) return;
     const env = normalizeEnv(gridConfig && gridConfig.env);
     const player = document.body.classList.contains('jogador');
     const lights = lightPolys.map((p) => p.light);
