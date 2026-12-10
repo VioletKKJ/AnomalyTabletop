@@ -1139,6 +1139,20 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   #isoLibGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; max-height: 50vh; overflow-y: auto; touch-action: pan-y; }
   #isoLibGrid .libCard { cursor: pointer; }
   body.projetor #isoPanel, body.projetor #isoLibOverlay, body.projetor #toolPropsBtn { display: none !important; }
+
+  /* ===== Sombras dos tokens (silhueta real, filhas do próprio token: herdam posição e profundidade) ===== */
+  .tokenShadowWrap { position: absolute; inset: 0; pointer-events: none; opacity: var(--tok-op, 1); }
+  .token.tokenHidden .tokenShadowWrap { opacity: calc(var(--tok-op, 1) * .42); }
+  .tokenShadow { position: absolute; inset: 0; pointer-events: none; transform-origin: center; }
+  .tokenShadow > i { position: absolute; inset: 0; display: block; background: #000;
+    -webkit-mask-image: var(--sh-mask); mask-image: var(--sh-mask); -webkit-mask-size: contain; mask-size: contain;
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
+  #envShadowDial { position: relative; width: 46px; height: 46px; flex: none; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .04); touch-action: none; cursor: pointer; }
+  #envShadowDial::after { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #cfd2de; }
+  #envShadowDial i { position: absolute; left: 50%; top: 50%; width: 19px; height: 2px; margin-top: -1px; background: var(--accent); transform-origin: 0 50%; transform: rotate(var(--ang, 60deg)); pointer-events: none; }
+  #envShadowDial i::after { content: ''; position: absolute; right: -3px; top: -3px; border-left: 7px solid var(--accent); border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
+  #envShadowDial.off { opacity: .35; }
+  #envPanel .envShadowChk { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-dim); }
 </style>
 </head>
 <body>
@@ -1798,6 +1812,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     <div class="envRow"><span class="lb">Vinheta</span><input type="range" id="envVigInp" min="0" max="100" step="1"><span class="val" id="envVigVal"></span></div>
     <div class="envRow"><span class="lb">Intensidade</span><input type="range" id="envIntInp" min="10" max="100" step="1"><span class="val" id="envIntVal"></span></div>
     <div class="envRow"><span class="lb">Vento</span><input type="range" id="envWindInp" min="-100" max="100" step="1"><span class="val" id="envWindVal"></span></div>
+    <div class="envRow"><span class="lb">Sombra</span><div id="envShadowDial" title="Para onde as sombras caem (arraste)"><i></i></div><span class="val" id="envShadowVal"></span><label class="envShadowChk"><input type="checkbox" id="envShadowOn"> Ligada</label></div>
     <label class="envCheck"><input type="checkbox" id="envLightningInp"> Relâmpagos</label>
   </div>
 
@@ -3854,6 +3869,89 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       return { light: resolved, pts: visibilityPolygon(resolved, blockers) };
     }).filter(Boolean);
     markLightingDirty();
+    scheduleShadows();
+  }
+
+  // =====================================================================
+  //  SOMBRAS DOS TOKENS
+  //  Cada token ganha um wrapper de sombra como primeiro filho: a sombra herda posição,
+  //  tamanho, visibilidade e a ordem de profundidade (z-index / modo isométrico) do token,
+  //  e não captura eventos. Sem loop próprio: as atualizações são agrupadas em um único
+  //  requestAnimationFrame, disparado por computeLighting (movimento/resize/imagem de token,
+  //  luzes, paredes), applyEnvironment (direção global) e applyElementSize (imagem carregada).
+  // =====================================================================
+  const SHADOW_MAX_LIGHTS = 3, SHADOW_BUDGET = 0.55;
+  let shadowFrame = 0;
+  function scheduleShadows() {
+    if (shadowFrame) return;
+    shadowFrame = requestAnimationFrame(() => { shadowFrame = 0; updateShadows(); });
+  }
+  function shadowBlocked(lx, ly, tx, ty) {
+    const dx = tx - lx, dy = ty - ly, d = Math.hypot(dx, dy);
+    if (d < 1) return false;
+    for (const b of currentBlockers) {
+      if (raySegment(lx, ly, dx / d, dy / d, b.x1, b.y1, b.x2, b.y2) < d - 1) return true;
+    }
+    return false;
+  }
+  function updateShadows() {
+    if (!tokenEls.size) return;
+    const env = normalizeEnv(gridConfig && gridConfig.env);
+    const player = document.body.classList.contains('jogador');
+    const lights = lightPolys.map((p) => p.light);
+    const rows = [];
+    tokenEls.forEach((el, id) => {                       // leituras de layout primeiro...
+      const tok = tokenData.get(id); if (!tok) return;
+      rows.push({ el, tok, l: parseFloat(el.style.left) || 0, t: parseFloat(el.style.top) || 0, w: el.offsetWidth, h: el.offsetHeight });
+    });
+    rows.forEach((r) => {                                // ...escritas depois
+      const { el, tok } = r;
+      const url = imageForToken(tok), clean = url ? url.replace(/^http:\/\//, 'https://') : '';
+      const list = [];
+      if (clean && !isVideoUrl(clean) && r.w > 0 && r.h > 0 && !(player && tok.hidden)) {
+        const cx = r.l + r.w / 2, cy = r.t + r.h / 2, S = Math.max(r.w, r.h);
+        if (env.shadowOn) {
+          const a = env.shadowAngle * Math.PI / 180;
+          list.push({ dx: Math.cos(a) * S * 0.14, dy: Math.sin(a) * S * 0.14, a: 0.32, blur: S * 0.015 });
+        }
+        const near = [];
+        lights.forEach((L) => {
+          if (L.token_id && L.token_id === tok.id) return;
+          const lx = +L.x, ly = +L.y, R = +L.radius || 350, d = Math.hypot(cx - lx, cy - ly);
+          if (d < 2 || d >= R) return;
+          const k = 1 - d / R, a = 0.42 * Math.min(1, lightIntensity(L)) * Math.pow(k, 0.8);
+          if (a < 0.03 || shadowBlocked(lx, ly, cx, cy)) return;
+          near.push({ a, k, ux: (cx - lx) / d, uy: (cy - ly) / d });
+        });
+        near.sort((p, q) => q.a - p.a).slice(0, SHADOW_MAX_LIGHTS).forEach((n) => {
+          const len = S * (0.10 + 0.30 * (1 - n.k));
+          list.push({ dx: n.ux * len, dy: n.uy * len, a: n.a, blur: S * (0.015 + 0.03 * (1 - n.k)) });
+        });
+        const sum = list.reduce((s, x) => s + x.a, 0);
+        if (sum > SHADOW_BUDGET) { const f = SHADOW_BUDGET / sum; list.forEach((x) => { x.a *= f; }); }
+      }
+      const rot = +tok.rotation || 0, flip = tok.flip_x ? -1 : 1;
+      const sig = clean + '|' + rot + '|' + flip + '|' + list.map((x) => [x.dx, x.dy, x.a, x.blur].map((v) => v.toFixed(1)).join(',')).join(';');
+      if (el._shSig === sig) return;
+      el._shSig = sig;
+      let wrap = el._shWrap;
+      if (!list.length) { if (wrap) { wrap.remove(); el._shWrap = null; el._shUrl = null; } return; }
+      if (!wrap) {
+        wrap = document.createElement('div'); wrap.className = 'tokenShadowWrap';
+        el.insertBefore(wrap, el.firstChild); el._shWrap = wrap;
+      }
+      if (el._shUrl !== clean) { el._shUrl = clean; wrap.style.setProperty('--sh-mask', 'url("' + clean.replace(/"/g, '%22').replace(/\(/g, '%28').replace(/\)/g, '%29') + '")'); }
+      wrap.style.transform = 'scaleX(' + flip + ') rotate(' + (-rot) + 'deg)';   // cancela a transformação do token: offsets em coordenadas do mundo
+      while (wrap.children.length < list.length) { const s = document.createElement('div'); s.className = 'tokenShadow'; s.appendChild(document.createElement('i')); wrap.appendChild(s); }
+      for (let i = 0; i < wrap.children.length; i++) {
+        const s = wrap.children[i], x = list[i];
+        if (!x) { s.style.display = 'none'; continue; }
+        s.style.display = '';
+        s.style.transform = 'translate(' + x.dx.toFixed(1) + 'px,' + x.dy.toFixed(1) + 'px) rotate(' + rot + 'deg) scaleX(' + flip + ')';
+        s.style.opacity = x.a.toFixed(3);
+        s.style.filter = x.blur > 0.3 ? 'blur(' + x.blur.toFixed(1) + 'px)' : '';
+      }
+    });
   }
 
   function pathPoly(ctx, pts) {
@@ -4062,6 +4160,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     if (ar >= 1) { w = size; h = size / ar; } else { h = size; w = size * ar; }
     el.style.width = w + 'px';
     el.style.height = h + 'px';
+    scheduleShadows();
   }
 
   function updateDimensions(el, url, size) {
@@ -7712,7 +7811,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     fog:    { tint: '#c3cad3', amount: 0.28, kind: 'fog',  int: 0.6,  wind: 0.1,  lightning: false },
     ash:    { tint: '#6a5a50', amount: 0.32, kind: 'ash',  int: 0.5,  wind: 0.1,  lightning: false }
   };
-  const ENV_DEFAULT = { time: 'dia', weather: 'none', tint: '#ffffff', tintAmount: 0, darkness: 0, vignette: 0, weatherIntensity: 0.6, wind: 0, lightning: false };
+  const ENV_DEFAULT = { time: 'dia', weather: 'none', tint: '#ffffff', tintAmount: 0, darkness: 0, vignette: 0, weatherIntensity: 0.6, wind: 0, lightning: false, shadowOn: true, shadowAngle: 60 };
 
   function clampN(v, lo, hi, d) { v = parseFloat(v); return isNaN(v) ? d : Math.min(hi, Math.max(lo, v)); }
   function normalizeEnv(raw) {
@@ -7726,7 +7825,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       vignette: clampN(raw.vignette, 0, 1, 0),
       weatherIntensity: clampN(raw.weatherIntensity, 0.1, 1, 0.6),
       wind: clampN(raw.wind, -1, 1, 0),
-      lightning: raw.lightning === true || raw.lightning === 'true'
+      lightning: raw.lightning === true || raw.lightning === 'true',
+      shadowOn: !(raw.shadowOn === false || raw.shadowOn === 'false'),
+      shadowAngle: ((Math.round(clampN(raw.shadowAngle, -100000, 100000, 60)) % 360) + 360) % 360
     };
   }
 
@@ -7749,6 +7850,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     envVoid.style.display = (e.tintAmount > 0 || e.darkness > 0 || W.amount > 0) ? 'block' : 'none';
     wxConfigure(e, W);
     envKey = '';
+    scheduleShadows();
   }
 
   // As 3 camadas de cor ficam dentro do tabuleiro (assim as luzes brilham POR CIMA da escuridão do clima);
@@ -7916,6 +8018,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   const envWindInp = document.getElementById('envWindInp');
   const envWindVal = document.getElementById('envWindVal');
   const envLightningInp = document.getElementById('envLightningInp');
+  const envShadowDial = document.getElementById('envShadowDial');
+  const envShadowVal = document.getElementById('envShadowVal');
+  const envShadowOn = document.getElementById('envShadowOn');
 
   function placeEnvPanel() {
     const r = envBtn.getBoundingClientRect();
@@ -7947,6 +8052,10 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     set(envIntInp, Math.round(e.weatherIntensity * 100)); envIntVal.textContent = Math.round(e.weatherIntensity * 100) + '%';
     set(envWindInp, Math.round(e.wind * 100)); envWindVal.textContent = Math.round(e.wind * 100);
     envLightningInp.checked = e.lightning;
+    envShadowDial.style.setProperty('--ang', e.shadowAngle + 'deg');
+    envShadowDial.classList.toggle('off', !e.shadowOn);
+    envShadowVal.textContent = e.shadowAngle + '°';
+    envShadowOn.checked = e.shadowOn;
   }
 
   function setEnv(patch) {
@@ -7976,6 +8085,19 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   envWindInp.addEventListener('input', () => setEnv({ wind: envWindInp.value / 100 }));
   envLightningInp.addEventListener('change', () => setEnv({ lightning: envLightningInp.checked }));
   document.getElementById('envReset').addEventListener('click', () => setEnv(ENV_DEFAULT));
+  envShadowOn.addEventListener('change', () => setEnv({ shadowOn: envShadowOn.checked }));
+  (function () {
+    let dragId = null;
+    const setFrom = (e) => {
+      const r = envShadowDial.getBoundingClientRect();
+      const deg = Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI;
+      setEnv({ shadowAngle: Math.round(deg), shadowOn: true });
+    };
+    envShadowDial.addEventListener('pointerdown', (e) => { dragId = e.pointerId; try { envShadowDial.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); setFrom(e); });
+    envShadowDial.addEventListener('pointermove', (e) => { if (e.pointerId === dragId) setFrom(e); });
+    const end = (e) => { if (e.pointerId === dragId) dragId = null; };
+    envShadowDial.addEventListener('pointerup', end); envShadowDial.addEventListener('pointercancel', end);
+  })();
 
 
   // =====================================================================
