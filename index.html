@@ -1943,6 +1943,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     <div id="ipFadeBox"><label class="ipLabel" for="ipFade">Opacidade ao cobrir <span id="ipFadeVal"></span></label><input type="range" id="ipFade" min="0" max="90" step="5" style="width:100%"></div>
     <div id="ipOvBox"><button id="ipOvReset" type="button">Área de sobreposição = imagem inteira</button></div>
     <label class="ipCheck"><input type="checkbox" id="ipHidden"> Oculto (não renderiza nem intercepta cliques)</label>
+    <label class="ipCheck"><input type="checkbox" id="ipShadow" checked> Projetar sombra</label>
     <label class="ipCheck"><input type="checkbox" id="ipLocked"> Travado (não move nem edita)</label>
     <div class="ipActions"><button id="ipDup" type="button">Duplicar</button><button id="ipDel" type="button" class="danger">Apagar</button></div>
   </div>
@@ -2546,7 +2547,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       vh: isoNum(r.vh, 0, 2000, 0), ay: isoNum(r.ay, 0, 1, 1), op: isoNum(r.op, 0.05, 1, 1),
       fx: ISO_FX.indexOf(r.fx) >= 0 ? r.fx : 'none', fade: isoNum(r.fade, 0, 0.95, 0.35),
       ov: { x: ox, y: oy, w: Math.max(0.02, ow), h: Math.max(0.02, oh) },
-      hidden: r.hidden === true || r.hidden === 'true', locked: r.locked === true || r.locked === 'true',
+      hidden: r.hidden === true || r.hidden === 'true', locked: r.locked === true || r.locked === 'true', shadow: !(r.shadow === false || r.shadow === 'false'),
       n: Math.round(isoNum(r.n, 0, 1e14, 0))
     };
   }
@@ -3955,6 +3956,26 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         s.style.opacity = x.a.toFixed(3);
         s.style.filter = x.blur > 0.3 ? 'blur(' + x.blur.toFixed(1) + 'px)' : '';
       }
+    });
+    // Props compartilham o mesmo sistema de sombra e os ajustes globais dos tokens.
+    if (isoOn() && gridConfig?.iso?.props) gridConfig.iso.props.forEach((p) => {
+      const el = document.querySelector('.isoProp[data-id="' + p.id + '"]'); if (!el) return;
+      const url = p.active_state > 0 && p.states && p.states[p.active_state - 1] ? p.states[p.active_state - 1] : p.src;
+      const clean = url ? url.replace(/^http:\/\//, 'https://') : '', w=el.offsetWidth, h=el.offsetHeight, l=parseFloat(el.style.left)||0, top=parseFloat(el.style.top)||0, S=Math.max(w,h), cx=l+w/2, cy=top+h/2;
+      const list=[];
+      if (p.shadow !== false && clean && !isVideoUrl(clean) && w>0 && h>0 && !(player && p.hidden)) {
+        if(env.shadowOn){const a=env.shadowAngle*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a);list.push({dx:ux*S*env.shadowLength,dy:uy*S*env.shadowLength,a:env.shadowOpacity,blur:S*env.shadowBlur,angle:Math.atan2(ux,-uy)*180/Math.PI,squash:env.shadowSquash});}
+        if(env.lightShadows) lights.forEach((L)=>{const lx=+L.x,ly=+L.y,R=+L.radius||350,d=Math.hypot(cx-lx,cy-ly);if(d<2||d>=R||shadowBlocked(lx,ly,cx,cy))return;const k=1-d/R,a=.42*Math.min(1,lightIntensity(L))*Math.pow(k,.8);if(a<.03)return;const ux=(cx-lx)/d,uy=(cy-ly)/d,len=S*env.shadowLength*(.55+.9*(1-k));list.push({dx:ux*len*.45,dy:uy*len*.45,a:a*(env.shadowOpacity/.30),blur:S*(env.shadowBlur+.035*(1-k)),angle:Math.atan2(ux,-uy)*180/Math.PI,squash:env.shadowSquash});});
+        const sum=list.reduce((v,x)=>v+x.a,0);if(sum>SHADOW_BUDGET)list.forEach(x=>x.a*=SHADOW_BUDGET/sum);
+      }
+      const rot=+p.rot||0,flip=p.flip?-1:1,sig=clean+'|'+rot+'|'+flip+'|'+list.map(x=>[x.dx,x.dy,x.a,x.blur,x.angle,x.squash].map(v=>v.toFixed(1)).join(',')).join(';');
+      if(el._shSig===sig)return;el._shSig=sig;let wrap=el._shWrap;
+      if(!list.length){if(wrap)wrap.remove();el._shWrap=null;el._shUrl=null;return;}
+      if(!wrap){wrap=document.createElement('div');wrap.className='tokenShadowWrap';el.insertBefore(wrap,el.firstChild);el._shWrap=wrap;}
+      if(el._shUrl!==clean){el._shUrl=clean;wrap.style.setProperty('--sh-mask','url("'+clean.replace(/"/g,'%22').replace(/\\(/g,'%28').replace(/\\)/g,'%29')+'")');}
+      wrap.style.transform='scaleX('+flip+') rotate('+(-rot)+'deg)';
+      while(wrap.children.length<list.length){const sh=document.createElement('div');sh.className='tokenShadow';sh.appendChild(document.createElement('i'));wrap.appendChild(sh);}
+      for(let i=0;i<wrap.children.length;i++){const sh=wrap.children[i],x=list[i];if(!x){sh.style.display='none';continue;}sh.style.display='';sh.style.transform='translate('+x.dx.toFixed(1)+'px,'+x.dy.toFixed(1)+'px) rotate('+(rot+x.angle)+'deg) scaleX('+flip+') scaleY('+x.squash+')';sh.style.opacity=x.a.toFixed(3);sh.style.filter=x.blur>.3?'blur('+x.blur.toFixed(1)+'px)':'';}
     });
   }
 
@@ -9594,7 +9615,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       panelDrag.addEventListener('pointercancel', stopPanelDrag);
     }
     const f = {
-      name: $('ipName'), depth: $('ipDepth'), back: $('ipBack'), front: $('ipFront'), auto: $('ipAuto'),
+      name: $('ipName'), depth: $('ipDepth'), back: $('ipBack'), front: $('ipFront'), auto: $('ipAuto'), shadow: $('ipShadow'),
       anchor: $('ipAnchor'), anchorVal: $('ipAnchorVal'), vh: $('ipVH'), vhNum: $('ipVHNum'), op: $('ipOp'), opVal: $('ipOpVal'),
       size: $('ipSize'), sizeNum: $('ipSizeNum'), rot: $('ipRot'), rotNum: $('ipRotNum'), flip: $('ipFlip'),
       fx: $('ipFx'), fadeBox: $('ipFadeBox'), fade: $('ipFade'), fadeVal: $('ipFadeVal'), ovBox: $('ipOvBox'), ovReset: $('ipOvReset'),
@@ -9664,7 +9685,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     function applyProp(p, el) {
       const r = el._r;
       const activeUrl = propImageUrl(p);
-      renderPieceContent(r.c, activeUrl);
+      renderPieceContent(r.c, activeUrl); el.dataset.shadowEnabled = p.shadow === false ? 'false' : 'true';
       updateDimensions(el, activeUrl, p.size);
       el.style.left = p.x + 'px';
       el.style.top = (p.y - p.vh) + 'px';
@@ -9852,7 +9873,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       f.fadeBox.classList.toggle('hidden', p.fx !== 'fade');
       f.ovBox.classList.toggle('hidden', p.fx === 'none');
       set(f.fade, Math.round(p.fade * 100)); f.fadeVal.textContent = Math.round(p.fade * 100) + '%';
-      f.hidden.checked = p.hidden; f.locked.checked = p.locked;
+      f.hidden.checked = p.hidden; f.locked.checked = p.locked; f.shadow.checked = p.shadow !== false;
     }
     const upd = (patch) => { if (selId) updateProp(selId, patch); };
     f.addState.addEventListener('click', () => { f.stateFile.value = ''; f.stateFile.click(); });
@@ -9900,6 +9921,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     f.fade.addEventListener('input', () => { f.fadeVal.textContent = f.fade.value + '%'; upd({ fade: f.fade.value / 100 }); });
     f.ovReset.addEventListener('click', () => upd({ ov: { x: 0, y: 0, w: 1, h: 1 } }));
     f.hidden.addEventListener('change', () => upd({ hidden: f.hidden.checked }));
+    f.shadow.addEventListener('change',()=>upd({shadow:f.shadow.checked}));
     f.locked.addEventListener('change', () => upd({ locked: f.locked.checked }));
     f.dup.addEventListener('click', () => {
       const p = propById(selId); if (!p) return;
