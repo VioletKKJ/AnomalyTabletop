@@ -10467,6 +10467,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     setupError.textContent = '';
     loginError.textContent = '';
     connDot.classList.remove('ok');
+    const previousButtonText = btnConnect.textContent;
+    btnConnect.disabled = true;
+    btnConnect.textContent = 'Conectando...';
 
     if (!url || !key) {
       setupError.textContent = 'Informe a URL e a chave pública (anon/publishable) do Supabase.';
@@ -10486,10 +10489,12 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         throw new Error('A biblioteca do Supabase não carregou. Verifique sua conexão e tente recarregar a página.');
       }
       const client = window.supabase.createClient(url.replace(/\/$/, ''), key);
-      const { error: probeError } = await client.from('profiles').select('id').limit(1);
-      if (probeError && !/permission denied|row-level security|rls/i.test(probeError.message || '')) {
-        throw probeError;
-      }
+      const probe = await Promise.race([
+        client.from('profiles').select('id').limit(1),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('A conexão demorou demais. Verifique a internet, o Project URL e tente novamente.')), 15000))
+      ]);
+      const probeError = probe.error;
+      if (probeError && !/permission denied|row-level security|rls|not authorized|insufficient privilege/i.test(probeError.message || '')) throw probeError;
 
       sb = client;
       localStorage.setItem('tabletop_sb_url', url.replace(/\/$/, ''));
@@ -10515,12 +10520,16 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       setupError.textContent = 'Falha ao conectar: ' + (err?.message || 'erro desconhecido');
       setupOverlay.classList.remove('hidden');
       loginOverlay.classList.add('hidden');
+    } finally {
+      btnConnect.disabled = false;
+      btnConnect.textContent = previousButtonText || 'Conectar';
     }
   }
 
-  btnConnect.addEventListener('click', () => {
+  btnConnect.addEventListener('click', async (event) => {
+    event.preventDefault();
     const url = inpUrl.value.trim(), key = inpKey.value.trim();
-    connect(url, key);
+    await connect(url, key);
   });
 
   btnLogin.addEventListener('click', async () => {
