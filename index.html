@@ -1651,6 +1651,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     <button id="menuFlip">Espelhar</button>
     <hr>
     <button id="menuVision" class="mestre-only"><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> Visão do token…</button>
+    <button id="menuTokenShadow" class="mestre-only">Desativar sombra</button>
     <button id="menuStore" class="mestre-only"><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 6l4 14M12 6v14M8 8v12M4 4v16"/></svg> Guardar na biblioteca</button>
     <button id="menuDuplicate" class="mestre-only">Duplicar</button>
     <button id="menuDelete" class="mestre-only danger">Apagar</button>
@@ -1812,7 +1813,12 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     <div class="envRow"><span class="lb">Vinheta</span><input type="range" id="envVigInp" min="0" max="100" step="1"><span class="val" id="envVigVal"></span></div>
     <div class="envRow"><span class="lb">Intensidade</span><input type="range" id="envIntInp" min="10" max="100" step="1"><span class="val" id="envIntVal"></span></div>
     <div class="envRow"><span class="lb">Vento</span><input type="range" id="envWindInp" min="-100" max="100" step="1"><span class="val" id="envWindVal"></span></div>
-    <div class="envRow"><span class="lb">Sombra</span><div id="envShadowDial" title="Para onde as sombras caem (arraste)"><i></i></div><span class="val" id="envShadowVal"></span><label class="envShadowChk"><input type="checkbox" id="envShadowOn"> Ligada</label></div>
+    <div class="envRow"><span class="lb">Sombra global</span><div id="envShadowDial" title="Para onde as sombras caem (arraste)"><i></i></div><span class="val" id="envShadowVal"></span><label class="envShadowChk"><input type="checkbox" id="envShadowOn"> Ligada</label></div>
+    <div class="envRow"><span class="lb">Comprimento</span><input type="range" id="envShadowLength" min="5" max="80"><span class="val" id="envShadowLengthVal"></span></div>
+    <div class="envRow"><span class="lb">Opacidade</span><input type="range" id="envShadowOpacity" min="5" max="85"><span class="val" id="envShadowOpacityVal"></span></div>
+    <div class="envRow"><span class="lb">Desfoque</span><input type="range" id="envShadowBlur" min="0" max="12"><span class="val" id="envShadowBlurVal"></span></div>
+    <div class="envRow"><span class="lb">Achatamento</span><input type="range" id="envShadowSquash" min="20" max="100"><span class="val" id="envShadowSquashVal"></span></div>
+    <label class="envCheck"><input type="checkbox" id="envLightShadows"> Sombras das luzes de ponto</label>
     <label class="envCheck"><input type="checkbox" id="envLightningInp"> Relâmpagos</label>
   </div>
 
@@ -2549,8 +2555,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     if (!r || typeof r !== 'object') return null;
     const layer = Math.round(isoNum(r.layer, -9999, 9999, 0)), auto = !(r.auto === false || r.auto === 'false');
     const feet = isoNum(r.feet, 0, 1, 1), noFx = r.noFx === true || r.noFx === 'true';
-    if (layer === 0 && auto && Math.abs(feet - 1) < 0.001 && !noFx) return null;
-    return { layer, auto, feet, noFx };
+    if (layer === 0 && auto && Math.abs(feet - 1) < 0.001 && !noFx && r.shadow !== false && r.shadow !== 'false') return null;
+    return { layer, auto, feet, noFx, shadow: !(r.shadow === false || r.shadow === 'false') };
   }
   function normalizeIso(raw) {
     const out = { enabled: false, props: [], tokens: {} };
@@ -3907,17 +3913,13 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     rows.forEach((r) => {                                // ...escritas depois
       const { el, tok } = r;
       const url = imageForToken(tok), clean = url ? url.replace(/^http:\/\//, 'https://') : '';
+      const perTokenShadow = !(gridConfig && gridConfig.iso && gridConfig.iso.tokens && gridConfig.iso.tokens[tok.id] && gridConfig.iso.tokens[tok.id].shadow === false);
       const list = [];
-      if (clean && !isVideoUrl(clean) && r.w > 0 && r.h > 0 && !(player && tok.hidden)) {
+      if (perTokenShadow && clean && !isVideoUrl(clean) && r.w > 0 && r.h > 0 && !(player && tok.hidden)) {
         const cx = r.l + r.w / 2, cy = r.t + r.h / 2, S = Math.max(r.w, r.h);
-        if (env.shadowOn) {
-          const a = env.shadowAngle * Math.PI / 180;
-          const ux = Math.cos(a), uy = Math.sin(a);
-          list.push({ dx: ux * S * 0.10, dy: uy * S * 0.10, a: 0.30, blur: S * 0.022,
-            angle: Math.atan2(ux, -uy) * 180 / Math.PI, squash: 0.62 });
-        }
+        if (env.shadowOn) { const a=env.shadowAngle*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a); list.push({dx:ux*S*env.shadowLength,dy:uy*S*env.shadowLength,a:env.shadowOpacity,blur:S*env.shadowBlur,angle:Math.atan2(ux,-uy)*180/Math.PI,squash:env.shadowSquash}); }
         const near = [];
-        lights.forEach((L) => {
+        if (env.lightShadows) lights.forEach((L) => {
           if (L.token_id && L.token_id === tok.id) return;
           const lx = +L.x, ly = +L.y, R = +L.radius || 350, d = Math.hypot(cx - lx, cy - ly);
           if (d < 2 || d >= R) return;
@@ -3926,10 +3928,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
           near.push({ a, k, ux: (cx - lx) / d, uy: (cy - ly) / d });
         });
         near.sort((p, q) => q.a - p.a).slice(0, SHADOW_MAX_LIGHTS).forEach((n) => {
-          const len = S * (0.10 + 0.30 * (1 - n.k));
-          list.push({ dx: n.ux * len * 0.45, dy: n.uy * len * 0.45, a: n.a * 0.88,
-            blur: S * (0.022 + 0.035 * (1 - n.k)),
-            angle: Math.atan2(n.ux, -n.uy) * 180 / Math.PI, squash: 0.58 });
+          const len=S*env.shadowLength*(0.55+0.9*(1-n.k)); list.push({dx:n.ux*len*0.45,dy:n.uy*len*0.45,a:n.a*(env.shadowOpacity/0.30),blur:S*(env.shadowBlur+0.035*(1-n.k)),angle:Math.atan2(n.ux,-n.uy)*180/Math.PI,squash:env.shadowSquash});
         });
         const sum = list.reduce((s, x) => s + x.a, 0);
         if (sum > SHADOW_BUDGET) { const f = SHADOW_BUDGET / sum; list.forEach((x) => { x.a *= f; }); }
@@ -5485,7 +5484,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     const depthItem = type === 'token' ? tokenData.get(id) : mapPieceData.get(id);
     const depthValue = type === 'token' ? Iso.getTokenDepth(id) : (depthItem ? depthItem.z || 0 : 0);
     contextDepth.textContent = 'Profundidade: ' + (Number.isFinite(depthValue) ? depthValue : 0);
-    menuVision.style.display = type === 'token' ? 'block' : 'none';
+    menuVision.style.display = type === 'token' ? 'block' : 'none'; menuTokenShadow.style.display=type==='token'?'block':'none'; if(type==='token'){const v=gridConfig?.iso?.tokens?.[id];menuTokenShadow.textContent=v&&v.shadow===false?'Ativar sombra':'Desativar sombra';}
     menuProps.style.display = type === 'token' ? 'block' : 'none';
     menuStore.style.display = type === 'token' ? 'block' : 'none';
     menuDuplicate.style.display = type === 'token' ? 'block' : 'none';
@@ -6439,6 +6438,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   const tvSave = document.getElementById('tvSave');
   const tvCancel = document.getElementById('tvCancel');
   const menuVision = document.getElementById('menuVision');
+  const menuTokenShadow=document.getElementById('menuTokenShadow');
   let visionEditTokenId = null;
 
   async function openTokenVisionModal(id) {
@@ -6472,11 +6472,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     const tok = tokenData.get(id);
     if (tok) { tok.vision_enabled = enabled; tok.vision_radius = radius; tok.owner_id = owner; }
   });
-  menuVision.addEventListener('click', () => {
-    const t = contextTarget;
-    closeContextMenu();
-    if (t && t.type === 'token') openTokenVisionModal(t.id);
-  });
+  menuVision.addEventListener('click', () => { const t=contextTarget; closeContextMenu(); if(t&&t.type==='token') openTokenVisionModal(t.id); });
+  menuTokenShadow.addEventListener('click',()=>{const t=contextTarget;if(!t||t.type!=='token')return;const v=gridConfig?.iso?.tokens?.[t.id];Iso.setTokenShadow(t.id,!!(v&&v.shadow===false));closeContextMenu();});
 
   const dynFogBtn = document.getElementById('dynFogBtn');
   function syncDynFogUI() {
@@ -7816,7 +7813,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     fog:    { tint: '#c3cad3', amount: 0.28, kind: 'fog',  int: 0.6,  wind: 0.1,  lightning: false },
     ash:    { tint: '#6a5a50', amount: 0.32, kind: 'ash',  int: 0.5,  wind: 0.1,  lightning: false }
   };
-  const ENV_DEFAULT = { time: 'dia', weather: 'none', tint: '#ffffff', tintAmount: 0, darkness: 0, vignette: 0, weatherIntensity: 0.6, wind: 0, lightning: false, shadowOn: true, shadowAngle: 60 };
+  const ENV_DEFAULT = { time: 'dia', weather: 'none', tint: '#ffffff', tintAmount: 0, darkness: 0, vignette: 0, weatherIntensity: 0.6, wind: 0, lightning: false, shadowOn: true, shadowAngle: 60, lightShadows: false, shadowLength: 0.28, shadowOpacity: 0.30, shadowBlur: 0.022, shadowSquash: 0.62 };
 
   function clampN(v, lo, hi, d) { v = parseFloat(v); return isNaN(v) ? d : Math.min(hi, Math.max(lo, v)); }
   function normalizeEnv(raw) {
@@ -7832,7 +7829,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       wind: clampN(raw.wind, -1, 1, 0),
       lightning: raw.lightning === true || raw.lightning === 'true',
       shadowOn: !(raw.shadowOn === false || raw.shadowOn === 'false'),
-      shadowAngle: ((Math.round(clampN(raw.shadowAngle, -100000, 100000, 60)) % 360) + 360) % 360
+      shadowAngle: ((Math.round(clampN(raw.shadowAngle, -100000, 100000, 60)) % 360) + 360) % 360,
+      lightShadows: raw.lightShadows === true || raw.lightShadows === 'true', shadowLength: clampN(raw.shadowLength,0.05,0.8,0.28), shadowOpacity: clampN(raw.shadowOpacity,0.05,0.85,0.30), shadowBlur: clampN(raw.shadowBlur,0,0.12,0.022), shadowSquash: clampN(raw.shadowSquash,0.2,1,0.62)
     };
   }
 
@@ -8026,6 +8024,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   const envShadowDial = document.getElementById('envShadowDial');
   const envShadowVal = document.getElementById('envShadowVal');
   const envShadowOn = document.getElementById('envShadowOn');
+  const envShadowLength=document.getElementById('envShadowLength'), envShadowOpacity=document.getElementById('envShadowOpacity'), envShadowBlur=document.getElementById('envShadowBlur'), envShadowSquash=document.getElementById('envShadowSquash'), envLightShadows=document.getElementById('envLightShadows');
 
   function placeEnvPanel() {
     const r = envBtn.getBoundingClientRect();
@@ -8061,6 +8060,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     envShadowDial.classList.toggle('off', !e.shadowOn);
     envShadowVal.textContent = e.shadowAngle + '°';
     envShadowOn.checked = e.shadowOn;
+    envShadowLength.value=Math.round(e.shadowLength*100);envShadowLengthVal.textContent=envShadowLength.value+'%';envShadowOpacity.value=Math.round(e.shadowOpacity*100);envShadowOpacityVal.textContent=envShadowOpacity.value+'%';envShadowBlur.value=Math.round(e.shadowBlur*100);envShadowBlurVal.textContent=envShadowBlur.value+'%';envShadowSquash.value=Math.round(e.shadowSquash*100);envShadowSquashVal.textContent=envShadowSquash.value+'%';envLightShadows.checked=e.lightShadows;
   }
 
   function setEnv(patch) {
@@ -8091,6 +8091,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   envLightningInp.addEventListener('change', () => setEnv({ lightning: envLightningInp.checked }));
   document.getElementById('envReset').addEventListener('click', () => setEnv(ENV_DEFAULT));
   envShadowOn.addEventListener('change', () => setEnv({ shadowOn: envShadowOn.checked }));
+  envShadowLength.addEventListener('input',()=>setEnv({shadowLength:envShadowLength.value/100}));envShadowOpacity.addEventListener('input',()=>setEnv({shadowOpacity:envShadowOpacity.value/100}));envShadowBlur.addEventListener('input',()=>setEnv({shadowBlur:envShadowBlur.value/100}));envShadowSquash.addEventListener('input',()=>setEnv({shadowSquash:envShadowSquash.value/100}));envLightShadows.addEventListener('change',()=>setEnv({lightShadows:envLightShadows.checked}));
   (function () {
     let dragId = null;
     const setFrom = (e) => {
@@ -10163,7 +10164,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       if (!isoOn()) return tokenData.get(id)?.z || 0;
       return Object.assign({}, TOK_DEF, cfg().tokens[id]).layer;
     }
-    return { sync, clear, reset, closeTool, refreshUI, fillToken, onPatch, moveTokenDepth, getTokenDepth };
+    function setTokenShadow(id,enabled){const v=Object.assign({},TOK_DEF,cfg().tokens[id]||{},{shadow:!!enabled});cfg().tokens[id]=v;persistSoon();scheduleShadows();}
+    return { sync, clear, reset, closeTool, refreshUI, fillToken, onPatch, moveTokenDepth, getTokenDepth, setTokenShadow };
   })();
 
   function setupRoomSyncChannel(roomId) {
