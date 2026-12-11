@@ -9768,7 +9768,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       Object.assign(p, merged);
       const el = els.get(id); if (el) applyProp(p, el);
       queuePatch('p', id, patch); persistSoon();
-      if ('name' in patch || 'hidden' in patch || 'locked' in patch || 'depth' in patch) renderList();
+      if ('name' in patch || 'groupId' in patch || 'hidden' in patch || 'locked' in patch || 'depth' in patch) renderList();
     }
 
     // ---------- arrastar / redimensionar / girar / ponto de referência / área ----------
