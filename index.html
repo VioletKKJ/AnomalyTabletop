@@ -1100,7 +1100,14 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   #isoPanel .isoHead strong { flex: 1; font-size: 14px; }
   #isoPanel .isoHead button, #isoPanel .isoHead label.btn { min-height: 30px; padding: 4px 9px; }
   #isoPanel .isoNote { margin: 2px 0 8px; font-size: 11px; line-height: 1.45; color: var(--text-dim); }
-  #isoList { display: flex; flex-direction: column; gap: 5px; max-height: 170px; overflow-y: auto; margin-bottom: 8px; touch-action: pan-y; }
+  #isoList { display: flex; flex-direction: column; gap: 5px; max-height: none; overflow: visible; margin-bottom: 8px; touch-action: pan-y; }
+  #isoBulkGroup { display:flex; align-items:center; gap:6px; margin:0 0 8px; padding:7px; border:1px solid var(--panel-border); border-radius:9px; background:rgba(157,78,223,.10); }
+  #isoBulkGroup.hidden { display:none; }
+  #isoBulkGroup .isoBulkCount { flex:none; font-size:10px; color:var(--text-dim); }
+  #isoBulkGroup select { min-width:0; flex:1; padding:6px; border-radius:7px; border:1px solid var(--panel-border); background:var(--bg); color:var(--text); font-size:11px; }
+  #isoBulkGroup button { flex:none; min-height:29px; padding:4px 8px; font-size:11px; }
+  .isoRow.multiSel { outline:1px solid rgba(157,78,223,.95); background:rgba(157,78,223,.25); }
+  #isoPanel { overscroll-behavior:contain; }
   .isoRow { display: flex; align-items: center; gap: 7px; padding: 5px 6px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, .07); background: rgba(255, 255, 255, .03); cursor: pointer; }
   .isoRow.sel { border-color: rgba(157, 78, 223, .75); background: rgba(157, 78, 223, .18); }
   .isoRow.off { opacity: .55; }
@@ -1926,7 +1933,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     <button id="isoLibBtn" type="button" title="Criar Prop a partir de uma imagem da biblioteca">Biblioteca</button>
     <button id="isoGroupAdd" type="button" title="Criar grupo de Props">+ Grupo</button>
     <button id="isoClose" type="button" title="Sair da ferramenta de Props" aria-label="Fechar"></button></div>
-  <p class="isoNote">Os Props só podem ser editados enquanto esta ferramenta está aberta. Fora dela não interceptam cliques. Os tokens ficam travados aqui dentro.</p>
+  <p class="isoNote">Os Props só podem ser editados enquanto esta ferramenta está aberta. Fora dela não interceptam cliques. Os tokens ficam travados aqui dentro. Segure Ctrl e clique para selecionar vários.</p>
+  <div id="isoBulkGroup" class="hidden"><span class="isoBulkCount" id="isoBulkCount">0 selecionados</span><select id="isoBulkGroupSelect" aria-label="Grupo de destino"><option value="">Sem grupo</option></select><button id="isoBulkGroupApply" type="button">Mover</button></div>
   <div id="isoList"></div>
   <div id="isoForm" class="hidden">
     <label class="ipLabel" for="ipName">Nome</label><input type="text" id="ipName" maxlength="60" placeholder="Sem nome" autocomplete="off">
@@ -9613,6 +9621,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     ICONS.layers = '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>';
     const $ = (id) => document.getElementById(id);
     const modeBtn = $('isoModeBtn'), toolBtn = $('toolPropsBtn'), panel = $('isoPanel'), listEl = $('isoList'), form = $('isoForm');
+    const bulkGroupBar = $('isoBulkGroup'), bulkGroupCount = $('isoBulkCount'), bulkGroupSelect = $('isoBulkGroupSelect'), bulkGroupApply = $('isoBulkGroupApply');
     const fileInp = $('isoFileInp'), libBtn = $('isoLibBtn'), closeBtn = $('isoClose'), libOv = $('isoLibOverlay'), libGridEl = $('isoLibGrid'), libCancel = $('isoLibCancel');
     const panelDrag = $('isoPanelDrag');
     if (panelDrag) {
@@ -9649,7 +9658,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     const tk = { box: $('tpIso'), layer: $('tpIsoLayer'), auto: $('tpIsoAuto'), feet: $('tpIsoFeet'), feetVal: $('tpIsoFeetVal'), noFx: $('tpIsoNoFx') };
     const els = new Map();
     const pend = new Map();
-    let toolOn = false, selId = null, ver = 0, sigLast = '', raf = 0, persistTimer = null, wasOn = false, lastTickAt = 0;
+    let toolOn = false, selId = null, selectedIds = new Set(), ver = 0, sigLast = '', raf = 0, persistTimer = null, wasOn = false, lastTickAt = 0;
 
     const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
     const isMaster = () => currentRole === 'mestre';
@@ -9661,6 +9670,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
 
     toolBtn.innerHTML = ico('layers', 18);
     $('isoClose').innerHTML = ico('x', 14);
+    panel.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
 
     // ---------- persistência e sincronização ----------
     function pruneTokens() {
@@ -9824,18 +9834,34 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     // ---------- seleção, lista e formulário ----------
     function select(id) {
       selId = id;
+      selectedIds = new Set(id ? [id] : []);
       els.forEach((el, k) => el.classList.toggle('selected', k === id));
       renderList(); fillForm();
     }
+    function selectFromList(id, additive) {
+      if (!additive) { select(id); return; }
+      if (selectedIds.has(id)) selectedIds.delete(id); else selectedIds.add(id);
+      if (selectedIds.has(id)) selId = id;
+      else if (selId === id) selId = selectedIds.size ? Array.from(selectedIds).pop() : null;
+      els.forEach((el, k) => el.classList.toggle('selected', k === selId));
+      renderList(); fillForm();
+    }
+    function renderBulkGroup() {
+      const ids = Array.from(selectedIds).filter(id => !!propById(id));
+      bulkGroupBar.classList.toggle('hidden', ids.length === 0);
+      bulkGroupCount.textContent = ids.length + (ids.length === 1 ? ' selecionado' : ' selecionados');
+      bulkGroupSelect.innerHTML = '<option value="">Sem grupo</option>' + (cfg().groups || []).map(g => '<option value="' + g.id + '">' + g.name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') + '</option>').join('');
+    }
     function renderList() {
       listEl.innerHTML = '';
+      renderBulkGroup();
       const props = cfg().props.slice().sort((a, b) => (b.depth - a.depth) || (b.n - a.n));
       if (!props.length) { const e = document.createElement('div'); e.className = 'isoEmpty'; e.textContent = 'Nenhum Prop ainda. Use “+ Prop” ou “Biblioteca”.'; listEl.appendChild(e); return; }
       const groups = cfg().groups || [];
       const groupIds = new Set(groups.map(g => g.id));
       const makePropRow = (p) => {
         const row = document.createElement('div');
-        row.className = 'isoRow' + (p.id === selId ? ' sel' : '') + (p.hidden ? ' off' : '');
+        row.className = 'isoRow' + (p.id === selId ? ' sel' : '') + (selectedIds.has(p.id) ? ' multiSel' : '') + (p.hidden ? ' off' : '');
         const th = document.createElement('div'); th.className = 'isoThumb';
         th.style.backgroundImage = 'url("' + p.src.replace(/"/g, '%22').replace(/\(/g, '%28').replace(/\)/g, '%29') + '")';
         const nm = document.createElement('div'); nm.className = 'isoName'; nm.textContent = p.name || 'Prop';
@@ -9846,7 +9872,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         if (p.locked) lk.className = 'on';
         lk.addEventListener('click', (e) => { e.stopPropagation(); updateProp(p.id, { locked: !p.locked }); fillForm(); });
         row.append(th, nm, dp, eye, lk);
-        row.addEventListener('click', () => select(p.id));
+        row.addEventListener('click', (e) => { e.stopPropagation(); selectFromList(p.id, e.ctrlKey || e.metaKey); });
         return row;
       };
       const renderSection = (id, title, items, group) => {
@@ -9882,7 +9908,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         wrap.appendChild(body); listEl.appendChild(wrap);
       };
       groups.forEach(g => renderSection(g.id, g.name, props.filter(p => p.groupId === g.id), g));
-      renderSection('__ungrouped__', 'Sem grupo', props.filter(p => !groupIds.has(p.groupId)), null);
+      renderSection('__ungrouped__', 'Sem grupo', props.filter(p => !groupIds.has(p.groupId), null), null);
     }
     function renderPropStates(p) {
       f.states.innerHTML = '';
@@ -9968,6 +9994,13 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     });
     f.name.addEventListener('input', () => upd({ name: f.name.value.trim() }));
     f.group.addEventListener('change', () => upd({ groupId: f.group.value || '' }));
+    bulkGroupApply.addEventListener('click', () => {
+      const ids = Array.from(selectedIds).filter(id => !!propById(id));
+      if (!ids.length) return;
+      const groupId = bulkGroupSelect.value || '';
+      ids.forEach(id => updateProp(id, { groupId }));
+      renderList(); fillForm();
+    });
     groupAddBtn.addEventListener('click', () => {
       if (!isMaster()) return;
       const name = prompt('Nome do novo grupo:');
@@ -9975,8 +10008,11 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       if (cfg().groups.length >= 100) { alert('Limite de 100 grupos por cena.'); return; }
       const id = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       cfg().groups.push({ id, name: name.trim().slice(0, 50) });
-      persistNow(); renderList(); fillForm();
-      if (selId) updateProp(selId, { groupId: id });
+      const targets = Array.from(selectedIds).filter(pid => !!propById(pid));
+      if (!targets.length && selId) targets.push(selId);
+      persistNow();
+      targets.forEach(pid => updateProp(pid, { groupId: id }));
+      renderList(); fillForm();
     });
     f.depth.addEventListener('change', () => { upd({ depth: parseInt(f.depth.value, 10) || 0 }); fillForm(); });
     f.front.addEventListener('click', () => { const p = propById(selId); if (!p) return; const m = Math.max.apply(null, cfg().props.filter((x) => x.id !== p.id).map((x) => x.depth).concat([p.depth - 1])); upd({ depth: m + 1 }); fillForm(); });
