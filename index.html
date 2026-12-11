@@ -203,6 +203,12 @@
   #boardWrap { position: fixed; inset: 0; overflow: hidden; touch-action: none;
     background: radial-gradient(circle at center, #181a24 0%, #0d0e12 100%); }
   #board { position: absolute; top: 0; left: 0; transform-origin: 0 0; will-change: transform; width: 1px; height: 1px; }
+
+  /* TESTE MOBILE: desativar promoção antecipada do tabuleiro.
+     Reversão: basta remover este @media e o comportamento original volta. */
+  @media (hover: none) and (pointer: coarse) {
+    #board { will-change: auto; }
+  }
   
   #gridLayer { position: absolute; left: 0; top: 0; width: 40000px; height: 40000px; pointer-events: none; z-index: 50; display: none; }
   
