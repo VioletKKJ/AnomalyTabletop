@@ -386,6 +386,8 @@
     width: calc(24px * var(--inv-zoom, 1)); height: calc(24px * var(--inv-zoom, 1));
     border-radius: 50%; background: var(--accent); border: calc(2px * var(--inv-zoom, 1)) solid #fff; touch-action: none;
     cursor: nwse-resize; display: none; box-shadow: 0 0 10px rgba(157, 78, 223, 0.8); }
+  /* O espelhamento do token inverte a posição visual da alça; compensa mantendo-a à direita. */
+  .token.flipped .resizeHandle { right: auto; left: calc(-12px * var(--inv-zoom, 1)); }
   
   .rotateHandle { position: absolute; left: 50%; top: calc(-36px * var(--inv-zoom, 1)); transform: translateX(-50%);
     width: calc(24px * var(--inv-zoom, 1)); height: calc(24px * var(--inv-zoom, 1)); border-radius: 50%; background: var(--ok); border: calc(2px * var(--inv-zoom, 1)) solid #fff;
@@ -5131,6 +5133,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       nameWrap.firstChild.style.transform = '';
     } else if (nameWrap) { nameWrap.remove(); }
 
+    el.classList.toggle('flipped', !!tok.flip_x);
     el.style.transform = `rotate(${tok.rotation || 0}deg) scaleX(${tok.flip_x ? -1 : 1})`;
     updateCollabTagTransform('token', tok.id);
     if (el._layerZ !== (tok.z || 0)) { el._layerZ = tok.z || 0; reorderLayers(tokenData, tokenEls); }
