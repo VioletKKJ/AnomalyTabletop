@@ -1324,7 +1324,11 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       width: auto !important;
       height: min(68dvh, 620px) !important;
       max-height: calc(100dvh - 76px - env(safe-area-inset-top, 0px)) !important;
-      overflow: hidden !important;
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
     }
     #isoWorkspace {
       grid-template-columns: minmax(0, 1fr) !important;
