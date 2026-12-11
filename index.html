@@ -1096,6 +1096,23 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     border-radius: 50%; background: #ffc107; border: calc(2px * var(--inv-zoom, 1)) solid #fff; box-shadow: 0 0 8px rgba(255, 193, 7, .9); pointer-events: none; z-index: 4; }
   #isoPanel { position: fixed; right: 72px; top: 70px; width: 310px; max-height: calc(100vh - 90px); overflow-y: auto; z-index: 60003; padding: 12px 14px; touch-action: pan-y;
     background: rgba(26, 28, 36, .96); border: 1px solid var(--panel-border); border-radius: 14px; backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgba(0, 0, 0, .55); }
+  /* Painel de Props em duas colunas: lista e propriedades com rolagem independente. */
+  #isoPanel { display:flex; flex-direction:column; width:min(720px,calc(100vw - 100px)); height:min(780px,calc(100vh - 100px)); max-height:calc(100vh - 90px); overflow:hidden; }
+  #isoPanel.hidden { display:none !important; }
+  #isoPanel .isoNote { margin:0 0 8px; }
+  #isoWorkspace { display:grid; grid-template-columns:minmax(220px,.82fr) minmax(300px,1.18fr); gap:12px; flex:1; min-height:0; }
+  #isoListColumn, #isoPropsColumn { min-width:0; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:0 4px 8px 0; touch-action:pan-y; }
+  #isoListColumn { border-right:1px solid rgba(255,255,255,.08); padding-right:10px; }
+  #isoPropsColumn { padding-left:2px; }
+  #isoBulkGroup { position:sticky; top:0; z-index:3; }
+  #isoList { margin-bottom:0; }
+  #isoForm { padding:2px 1px 12px; }
+  @media (max-width:760px) {
+    #isoPanel { left:10px; right:10px; top:60px; width:auto; height:calc(100vh - 78px); max-height:calc(100vh - 78px); }
+    #isoWorkspace { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(130px,.8fr) minmax(0,1.2fr); gap:8px; }
+    #isoListColumn { border-right:0; border-bottom:1px solid rgba(255,255,255,.08); padding:0 2px 8px 0; }
+    #isoPropsColumn { padding:0 2px 8px 0; }
+  }
   #isoPanel .isoHead { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
   #isoPanel .isoHead strong { flex: 1; font-size: 14px; }
   #isoPanel .isoHead button, #isoPanel .isoHead label.btn { min-height: 30px; padding: 4px 9px; }
@@ -1933,7 +1950,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     <button id="isoLibBtn" type="button" title="Criar Prop a partir de uma imagem da biblioteca">Biblioteca</button>
     <button id="isoGroupAdd" type="button" title="Criar grupo de Props">+ Grupo</button>
     <button id="isoClose" type="button" title="Sair da ferramenta de Props" aria-label="Fechar"></button></div>
-  <p class="isoNote">Os Props só podem ser editados enquanto esta ferramenta está aberta. Fora dela não interceptam cliques. Os tokens ficam travados aqui dentro. Segure Ctrl e clique para selecionar vários.</p>
+  <p class="isoNote">Ctrl + clique seleciona vários Props para mover em grupo.</p>
   <div id="isoBulkGroup" class="hidden"><span class="isoBulkCount" id="isoBulkCount">0 selecionados</span><select id="isoBulkGroupSelect" aria-label="Grupo de destino"><option value="">Sem grupo</option></select><button id="isoBulkGroupApply" type="button">Mover</button></div>
   <div id="isoList"></div>
   <div id="isoForm" class="hidden">
@@ -9622,6 +9639,13 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     const $ = (id) => document.getElementById(id);
     const modeBtn = $('isoModeBtn'), toolBtn = $('toolPropsBtn'), panel = $('isoPanel'), listEl = $('isoList'), form = $('isoForm');
     const bulkGroupBar = $('isoBulkGroup'), bulkGroupCount = $('isoBulkCount'), bulkGroupSelect = $('isoBulkGroupSelect'), bulkGroupApply = $('isoBulkGroupApply');
+    const workspace = document.createElement('div'); workspace.id = 'isoWorkspace';
+    const listColumn = document.createElement('div'); listColumn.id = 'isoListColumn';
+    const propsColumn = document.createElement('div'); propsColumn.id = 'isoPropsColumn';
+    panel.insertBefore(workspace, bulkGroupBar);
+    listColumn.append(bulkGroupBar, listEl);
+    propsColumn.appendChild(form);
+    workspace.append(listColumn, propsColumn);
     const fileInp = $('isoFileInp'), libBtn = $('isoLibBtn'), closeBtn = $('isoClose'), libOv = $('isoLibOverlay'), libGridEl = $('isoLibGrid'), libCancel = $('isoLibCancel');
     const panelDrag = $('isoPanelDrag');
     if (panelDrag) {
@@ -9847,10 +9871,12 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       renderList(); fillForm();
     }
     function renderBulkGroup() {
+      const previousValue = bulkGroupSelect.value;
       const ids = Array.from(selectedIds).filter(id => !!propById(id));
       bulkGroupBar.classList.toggle('hidden', ids.length === 0);
       bulkGroupCount.textContent = ids.length + (ids.length === 1 ? ' selecionado' : ' selecionados');
       bulkGroupSelect.innerHTML = '<option value="">Sem grupo</option>' + (cfg().groups || []).map(g => '<option value="' + g.id + '">' + g.name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') + '</option>').join('');
+      if (Array.from(bulkGroupSelect.options).some(o => o.value === previousValue)) bulkGroupSelect.value = previousValue;
     }
     function renderList() {
       listEl.innerHTML = '';
@@ -9997,9 +10023,16 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     bulkGroupApply.addEventListener('click', () => {
       const ids = Array.from(selectedIds).filter(id => !!propById(id));
       if (!ids.length) return;
-      const groupId = bulkGroupSelect.value || '';
-      ids.forEach(id => updateProp(id, { groupId }));
-      renderList(); fillForm();
+      const groupId = String(bulkGroupSelect.value || '');
+      const previous = ids.map(id => ({ id, groupId: propById(id).groupId || '' }));
+      const applyGroup = (value) => {
+        ids.forEach(id => { if (propById(id)) updateProp(id, { groupId: value }, true); });
+        persistNow();
+        renderList();
+        fillForm();
+      };
+      recordEdit('Mover Props para grupo', () => previous.forEach(x => { if (propById(x.id)) updateProp(x.id, { groupId: x.groupId }, true); }), () => applyGroup(groupId));
+      applyGroup(groupId);
     });
     groupAddBtn.addEventListener('click', () => {
       if (!isMaster()) return;
