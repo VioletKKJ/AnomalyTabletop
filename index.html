@@ -2607,7 +2607,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         const id = String(g.id || '');
         if (!/^[\w-]{1,64}$/.test(id) || seenGroups.has(id)) return;
         seenGroups.add(id);
-        out.groups.push({ id, name: String(g.name || 'Novo grupo').trim().slice(0, 50) || 'Novo grupo' });
+        out.groups.push({ id, name: String(g.name || 'Novo grupo').trim().slice(0, 50) || 'Novo grupo', parentId: String(g.parentId || '') });
       });
     }
     if (Array.isArray(raw.props)) {
@@ -9875,14 +9875,14 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       const ids = Array.from(selectedIds).filter(id => !!propById(id));
       bulkGroupBar.classList.toggle('hidden', ids.length === 0);
       bulkGroupCount.textContent = ids.length + (ids.length === 1 ? ' selecionado' : ' selecionados');
-      bulkGroupSelect.innerHTML = '<option value="">Sem grupo</option>' + (cfg().groups || []).map(g => '<option value="' + g.id + '">' + g.name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') + '</option>').join('');
+      const groupOptions = []; const walkOptions = (parentId, depth) => (cfg().groups || []).filter(g => (g.parentId || '') === parentId).forEach(g => { groupOptions.push('<option value="' + g.id + '">' + '　'.repeat(depth) + g.name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') + '</option>'); walkOptions(g.id, depth + 1); }); walkOptions('', 0); bulkGroupSelect.innerHTML = '<option value="">Sem grupo</option>' + groupOptions.join('');
       if (Array.from(bulkGroupSelect.options).some(o => o.value === previousValue)) bulkGroupSelect.value = previousValue;
     }
     function renderList() {
       listEl.innerHTML = '';
       renderBulkGroup();
       const props = cfg().props.slice().sort((a, b) => (b.depth - a.depth) || (b.n - a.n));
-      if (!props.length) { const e = document.createElement('div'); e.className = 'isoEmpty'; e.textContent = 'Nenhum Prop ainda. Use “+ Prop” ou “Biblioteca”.'; listEl.appendChild(e); return; }
+      if (!props.length && !(cfg().groups || []).length) { const e = document.createElement('div'); e.className = 'isoEmpty'; e.textContent = 'Nenhum Prop ainda. Use “+ Prop” ou “Biblioteca”.'; listEl.appendChild(e); return; }
       const groups = cfg().groups || [];
       const groupIds = new Set(groups.map(g => g.id));
       const makePropRow = (p) => {
@@ -9918,10 +9918,14 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
             if (next === null || !next.trim()) return;
             group.name = next.trim().slice(0, 50); persistNow(); renderList(); fillForm();
           });
-          const remove = document.createElement('button'); remove.type = 'button'; remove.title = 'Excluir grupo (os Props serão mantidos sem grupo)'; remove.textContent = '×';
+          const sub = document.createElement('button'); sub.type = 'button'; sub.title = 'Criar subgrupo'; sub.textContent = '＋'; sub.addEventListener('click', () => createGroup(group.id));
+          head.appendChild(sub);
+          const remove = document.createElement('button'); remove.type = 'button'; remove.title = 'Excluir grupo (conteúdo será movido para o grupo superior)'; remove.textContent = '×';
           remove.addEventListener('click', () => {
-            if (!confirm('Excluir o grupo "' + group.name + '"? Os Props serão mantidos e ficarão sem grupo.')) return;
-            cfg().props.forEach(p => { if (p.groupId === group.id) p.groupId = ''; });
+            if (!confirm('Excluir o grupo "' + group.name + '"? Os Props e subgrupos serão movidos para o nível superior.')) return;
+            const parentId = group.parentId || '';
+            cfg().props.forEach(p => { if (p.groupId === group.id) p.groupId = parentId; });
+            cfg().groups.forEach(g => { if (g.parentId === group.id) g.parentId = parentId; });
             cfg().groups = cfg().groups.filter(g => g.id !== group.id);
             collapsedGroups.delete(id); persistNow(); renderList(); fillForm();
           });
@@ -9931,10 +9935,11 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         const body = document.createElement('div'); body.className = 'isoGroupItems' + (collapsedGroups.has(id) ? ' collapsed' : '');
         if (!items.length) { const empty = document.createElement('div'); empty.className = 'isoGroupEmpty'; empty.textContent = 'Nenhum Prop neste grupo.'; body.appendChild(empty); }
         else items.forEach(p => body.appendChild(makePropRow(p)));
-        wrap.appendChild(body); listEl.appendChild(wrap);
+        groups.filter(g => (g.parentId || '') === id).forEach(child => body.appendChild(renderSection(child.id, child.name, props.filter(p => p.groupId === child.id), child)));
+        wrap.appendChild(body); return wrap;
       };
-      groups.forEach(g => renderSection(g.id, g.name, props.filter(p => p.groupId === g.id), g));
-      renderSection('__ungrouped__', 'Sem grupo', props.filter(p => !groupIds.has(p.groupId)), null);
+      groups.filter(g => !g.parentId || !groupIds.has(g.parentId)).forEach(g => listEl.appendChild(renderSection(g.id, g.name, props.filter(p => p.groupId === g.id), g)));
+      const ungrouped = renderSection('__ungrouped__', 'Sem grupo', props.filter(p => !groupIds.has(p.groupId)), null); listEl.appendChild(ungrouped);
     }
     function renderPropStates(p) {
       f.states.innerHTML = '';
@@ -9976,7 +9981,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       const set = (inp, v) => { if (String(inp.value) !== String(v) && document.activeElement !== inp) inp.value = v; };
       set(f.name, p.name); set(f.depth, p.depth); f.auto.checked = p.auto;
       const validGroup = (cfg().groups || []).some(g => g.id === p.groupId) ? p.groupId : '';
-      f.group.innerHTML = '<option value="">Sem grupo</option>' + (cfg().groups || []).map(g => '<option value="' + g.id + '">' + g.name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') + '</option>').join('');
+      const groupOptions = []; const walkOptions = (parentId, depth) => (cfg().groups || []).filter(g => (g.parentId || '') === parentId).forEach(g => { groupOptions.push('<option value="' + g.id + '">' + '　'.repeat(depth) + g.name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') + '</option>'); walkOptions(g.id, depth + 1); }); walkOptions('', 0); f.group.innerHTML = '<option value="">Sem grupo</option>' + groupOptions.join('');
       f.group.value = validGroup;
       renderPropStates(p);
       set(f.anchor, Math.round(p.ay * 100)); f.anchorVal.textContent = Math.round(p.ay * 100) + '%';
@@ -10034,19 +10039,19 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       recordEdit('Mover Props para grupo', () => previous.forEach(x => { if (propById(x.id)) updateProp(x.id, { groupId: x.groupId }, true); }), () => applyGroup(groupId));
       applyGroup(groupId);
     });
-    groupAddBtn.addEventListener('click', () => {
+    function createGroup(parentId) {
       if (!isMaster()) return;
-      const name = prompt('Nome do novo grupo:');
+      const name = prompt(parentId ? 'Nome do novo subgrupo:' : 'Nome do novo grupo:');
       if (name === null || !name.trim()) return;
       if (cfg().groups.length >= 100) { alert('Limite de 100 grupos por cena.'); return; }
       const id = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      cfg().groups.push({ id, name: name.trim().slice(0, 50) });
-      const targets = Array.from(selectedIds).filter(pid => !!propById(pid));
-      if (!targets.length && selId) targets.push(selId);
-      persistNow();
-      targets.forEach(pid => updateProp(pid, { groupId: id }));
+      cfg().groups.push({ id, name: name.trim().slice(0, 50), parentId: parentId || '' });
+      const targets = parentId ? [] : Array.from(selectedIds).filter(pid => !!propById(pid));
+      if (!parentId && !targets.length && selId) targets.push(selId);
+      persistNow(); targets.forEach(pid => updateProp(pid, { groupId: id }));
       renderList(); fillForm();
-    });
+    }
+    groupAddBtn.addEventListener('click', () => createGroup(''));
     f.depth.addEventListener('change', () => { upd({ depth: parseInt(f.depth.value, 10) || 0 }); fillForm(); });
     f.front.addEventListener('click', () => { const p = propById(selId); if (!p) return; const m = Math.max.apply(null, cfg().props.filter((x) => x.id !== p.id).map((x) => x.depth).concat([p.depth - 1])); upd({ depth: m + 1 }); fillForm(); });
     f.back.addEventListener('click', () => { const p = propById(selId); if (!p) return; const m = Math.min.apply(null, cfg().props.filter((x) => x.id !== p.id).map((x) => x.depth).concat([p.depth + 1])); upd({ depth: m - 1 }); fillForm(); });
