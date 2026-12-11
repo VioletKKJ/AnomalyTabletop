@@ -865,23 +865,49 @@
   .min .dShape { stroke: #ff5252; }
   .drop .dShape { stroke: #6b6f82; }
 
-  /* --- moeda: metal antigo, animação compartilhada --- */
-  .coinBlock { display:flex; flex-direction:column; align-items:center; gap:15px; transition:opacity .35s,transform .35s; }
-  .coinBlock.out { opacity:0; transform:translateY(-10px); }
-  .coinToss { width:clamp(116px,24vw,156px); height:clamp(116px,24vw,156px); display:grid; place-items:center; perspective:850px; animation:coinToss 1.65s cubic-bezier(.2,.72,.28,1) both; }
-  .coinSpin { position:relative; width:100%; height:100%; transform-style:preserve-3d; animation:coinFlip 1.65s cubic-bezier(.18,.72,.22,1) both; }
-  .coinDisc { position:absolute; inset:0; border-radius:50%; border:5px solid #76552c; background:radial-gradient(circle at 35% 28%,#d6b978 0%,#a98242 36%,#59401f 76%,#2c2117 100%); box-shadow:inset 0 0 0 3px #d1ad69,inset 0 0 0 7px #5b4328,0 13px 28px rgba(0,0,0,.65); backface-visibility:hidden; display:grid; place-items:center; overflow:hidden; }
-  .coinDisc::before { content:""; position:absolute; inset:13px; border:2px solid rgba(49,34,19,.78); border-radius:50%; box-shadow:inset 0 0 0 2px rgba(224,190,121,.45); }
-  .coinDisc::after { content:""; position:absolute; inset:20px; border:1px dashed rgba(49,34,19,.55); border-radius:50%; }
-  .coinDisc.back { transform:rotateY(180deg) translateZ(3px); }
-  .coinDisc.front { transform:translateZ(3px); }
-  .coinDisc span { position:relative; z-index:1; color:#382817; font-family:Georgia,serif; font-weight:900; font-size:clamp(17px,4vw,23px); letter-spacing:2px; text-shadow:0 1px rgba(239,211,151,.5); }
-  .coinDisc small { position:absolute; bottom:27%; z-index:1; color:rgba(56,40,23,.8); font:700 9px Georgia,serif; letter-spacing:2px; }
-  .coinEdge { position:absolute; inset:0; border-radius:50%; transform:translateZ(-1px); background:repeating-linear-gradient(90deg,#4a351f 0 3px,#c09a58 3px 5px); }
-  .coinResult { color:#e4d1aa; font:800 19px Georgia,serif; letter-spacing:4px; text-shadow:0 2px 12px rgba(0,0,0,.9); opacity:0; transform:translateY(8px); transition:opacity .3s,transform .3s; }
+  /* --- moeda antiga: animação compartilhada --- */
+  .coinBlock { display:flex; flex-direction:column; align-items:center; gap:18px; transition:opacity .5s,transform .5s; }
+  .coinBlock.out { opacity:0; transform:translateY(-14px) scale(.96); }
+  .coinToss { position:relative; width:clamp(124px,25vw,166px); height:clamp(124px,25vw,166px); display:grid; place-items:center; perspective:1100px; transform-style:preserve-3d; animation:coinToss 3.45s cubic-bezier(.22,.68,.18,1) both; }
+  .coinToss::after { content:""; position:absolute; z-index:-1; left:14%; right:14%; bottom:-25px; height:20px; border-radius:50%; background:rgba(0,0,0,.72); filter:blur(9px); animation:coinGroundShadow 3.45s ease-out both; }
+  .coinSpin { position:relative; width:100%; height:100%; transform-style:preserve-3d; animation:coinFlip 3.45s cubic-bezier(.12,.72,.16,1) both; }
+  .coinDisc { position:absolute; inset:0; border-radius:50%; border:7px solid #29251f; background:radial-gradient(circle at 34% 25%,#aaa08a 0%,#777263 18%,#4b493f 48%,#282a27 78%,#151817 100%); box-shadow:inset 0 0 0 2px #b0a58b,inset 0 0 0 7px #34342e,inset 0 0 17px 10px rgba(0,0,0,.72),0 16px 30px rgba(0,0,0,.72); backface-visibility:hidden; display:grid; place-items:center; overflow:hidden; }
+  .coinDisc::before { content:""; position:absolute; inset:12px; border:2px solid rgba(184,169,133,.72); border-radius:50%; box-shadow:inset 0 0 0 3px rgba(15,18,16,.82),0 0 0 2px rgba(12,14,13,.9); }
+  .coinDisc::after { content:""; position:absolute; inset:21px; border:1px dashed rgba(188,174,139,.5); border-radius:50%; background:radial-gradient(circle,rgba(12,15,14,.4),rgba(0,0,0,.08) 66%,transparent 68%); }
+  .coinDisc.back { transform:rotateY(180deg) translateZ(4px); }
+  .coinDisc.front { transform:translateZ(4px); }
+  .coinDisc span { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:1px; color:#c0b69a; font-family:Georgia,serif; font-weight:900; font-size:clamp(13px,3.3vw,18px); letter-spacing:2px; text-shadow:0 2px 3px #090b0a,0 0 9px rgba(0,0,0,.9); }
+  .coinDisc.front span::before { content:"☼"; color:#b6a985; font-size:clamp(32px,7vw,45px); line-height:1; text-shadow:0 2px 3px #080a09; }
+  .coinDisc.back span::before { content:"✣"; color:#b6a985; font-size:clamp(32px,7vw,45px); line-height:1; text-shadow:0 2px 3px #080a09; }
+  .coinDisc small { position:absolute; bottom:23%; z-index:1; color:rgba(185,174,146,.7); font:700 8px Georgia,serif; letter-spacing:3px; }
+  .coinEdge { position:absolute; inset:1px; border:2px solid #151917; border-radius:50%; transform:translateZ(-2px); background:repeating-linear-gradient(90deg,#171b19 0 2px,#77715e 2px 3px,#282b26 3px 5px); box-shadow:0 8px 16px rgba(0,0,0,.7); }
+  .coinResult { color:#c9bea2; font:800 20px Georgia,serif; letter-spacing:5px; text-shadow:0 2px 4px #000,0 0 18px rgba(175,157,117,.28); opacity:0; transform:translateY(12px); transition:opacity .65s,transform .65s; }
   .coinResult.show { opacity:1; transform:none; }
-  @keyframes coinToss { 0%{transform:translateY(95px) scale(.62);opacity:0} 18%{opacity:1} 42%{transform:translateY(-105px) scale(1.04)} 72%{transform:translateY(12px) scale(.98)} 84%{transform:translateY(-10px) scale(1.01)} 100%{transform:translateY(0) scale(1);opacity:1} }
-  @keyframes coinFlip { from{transform:rotateY(0deg) rotateX(12deg)} to{transform:rotateY(var(--coin-end,1800deg)) rotateX(0deg)} }
+  .coinTrayIcon { width:28px; height:28px; display:inline-grid; place-items:center; border:2px solid #8f876f; border-radius:50%; color:#b8ad8f; font-size:21px; line-height:1; box-shadow:inset 0 0 0 2px #282a25; }
+  @keyframes coinToss {
+    0%{transform:translateY(150px) scale(.42);opacity:0}
+    12%{opacity:1}
+    34%{transform:translateY(-155px) scale(1.12)}
+    52%{transform:translateY(-132px) scale(1.08)}
+    72%{transform:translateY(24px) scale(.98)}
+    82%{transform:translateY(-13px) scale(1.01)}
+    91%{transform:translateY(5px) scale(1)}
+    100%{transform:translateY(0) scale(1);opacity:1}
+  }
+  @keyframes coinFlip {
+    0%{transform:rotateY(0deg) rotateX(24deg) rotateZ(-22deg)}
+    24%{transform:rotateY(720deg) rotateX(18deg) rotateZ(14deg)}
+    52%{transform:rotateY(1260deg) rotateX(-12deg) rotateZ(-9deg)}
+    76%{transform:rotateY(calc(var(--coin-end,1800deg) - 90deg)) rotateX(8deg) rotateZ(4deg)}
+    90%,100%{transform:rotateY(var(--coin-end,1800deg)) rotateX(0deg) rotateZ(0deg)}
+  }
+  @keyframes coinGroundShadow {
+    0%,12%{transform:scale(.35);opacity:0}
+    34%{transform:scale(.72);opacity:.22}
+    55%{transform:scale(.78);opacity:.25}
+    82%{transform:scale(1.08);opacity:.72}
+    100%{transform:scale(1);opacity:.58}
+  }
 
   /* --- animação na tela --- */
   #diceStage { position: fixed; inset: 0; z-index: 60020; pointer-events: none; display: flex; align-items: center; justify-content: center; padding-bottom: 10vh; }
@@ -8475,7 +8501,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       return a.join(' ');
     }
     const UP = -Math.PI / 2;
-    // d2 moeda · d3/d4 triângulo · d6 quadrado · d8 losango · d10 pipa · d12 pentágono · d20 hexágono
+    // d2/d3/d4 triângulos ou polígonos conforme o formato · d6 quadrado · d8 losango · d10 pipa · d12 pentágono · d20 hexágono
     // outros (d5, d7, d9, d11, d13…d19) polígono com o mesmo nº de lados · acima de d20 esfera
     function dieSVG(sides, value, cls) {
       let shape, lines = '', ty = 50;
@@ -8605,13 +8631,13 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       const spin = document.createElement('div'); spin.className = 'coinSpin';
       spin.style.setProperty('--coin-end', isCara ? '1800deg' : '1980deg');
       const edge = document.createElement('div'); edge.className = 'coinEdge';
-      const front = document.createElement('div'); front.className = 'coinDisc front'; front.innerHTML = '<span>CARA</span><small>ANOMALY</small>';
-      const back = document.createElement('div'); back.className = 'coinDisc back'; back.innerHTML = '<span>COROA</span><small>ANOMALY</small>';
+      const front = document.createElement('div'); front.className = 'coinDisc front'; front.innerHTML = '<span>CARA</span><small>DESCONHECIDO</small>';
+      const back = document.createElement('div'); back.className = 'coinDisc back'; back.innerHTML = '<span>COROA</span><small>DESCONHECIDO</small>';
       spin.append(edge, front, back); toss.appendChild(spin);
       const result = document.createElement('div'); result.className = 'coinResult'; result.textContent = isCara ? 'CARA' : 'COROA';
       block.append(meta, toss, result); stage.appendChild(block);
-      later(() => result.classList.add('show'), 1660);
-      later(() => { block.classList.add('out'); later(() => block.remove(), 400); }, 4300);
+      later(() => result.classList.add('show'), 3500);
+      later(() => { block.classList.add('out'); later(() => block.remove(), 500); }, 6500);
     }
     function playDice(roll, name) {
       clearStage();
@@ -8723,11 +8749,14 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       input.value = ''; history.push(raw); if (history.length > 40) history.shift(); histPos = -1;
       if (/^\/(limpar|clear)\s*$/i.test(raw)) { log.innerHTML = ''; return; }
       if (/^\/(ajuda|help|\?)\s*$/i.test(raw)) { sys(helpText()); return; }
+      if (/^[\/!]moeda\s*$/i.test(raw) || /^moeda\s*$/i.test(raw)) {
+        const coinBase = { name: myName(), role: currentRole === 'mestre' ? 'mestre' : 'jogador', ts: Date.now() };
+        deliver(Object.assign(coinBase, { kind: 'coin', value: rnd(2) })); return;
+      }
       const cmd = raw.match(/^[\/!](?:r|roll|rolar)\b\s*(.*)$/i);
       const src = cmd ? cmd[1] : (DICE_START.test(raw) ? raw : null);
       const base = { name: myName(), role: currentRole === 'mestre' ? 'mestre' : 'jogador', ts: Date.now() };
       if (src === null) { deliver(Object.assign(base, { kind: 'text', text: raw.slice(0, 300) })); return; }
-      if (/^\s*1?d2\s*$/i.test(src)) { deliver(Object.assign(base, { kind: 'coin', value: rnd(2) })); return; }
       const p = parseRoll(src);
       if (p.error) { sys(p.error, true); return; }
       deliver(Object.assign(base, { kind: 'roll', roll: executeRoll(p) }));
@@ -8737,19 +8766,22 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       deliver(Object.assign(base, { kind: 'coin', value: rnd(2) }));
     }
     function helpText() {
-      return 'Moeda: d2 (cara ou coroa) · Dados: 2d20+10 · d100 · d% · 1d20+5 ataque · 4d6kh3 (mantém os 3 maiores) · 2d20kl1 (o menor) · 5d10dl1 (descarta o menor). ' +
-        'Funciona de d2 (moeda) até d1000, e também com /r. /limpar apaga o chat só para você.';
+      return 'Moeda: /moeda (cara ou coroa) · Dados: d2, 2d20+10 · d100 · d% · 1d20+5 ataque · 4d6kh3 (mantém os 3 maiores) · 2d20kl1 (o menor) · 5d10dl1 (descarta o menor). ' +
+        'Dados de d2 até d1000, também com /r. /limpar apaga o chat só para você.';
     }
 
     // ---------- bandeja de dados rápidos ----------
     function buildTray() {
       tray.innerHTML = '';
       TRAY_DICE.forEach((s) => {
-        const b = document.createElement('button'); b.type = 'button'; b.title = s === 2 ? 'Moeda (cara ou coroa)' : 'd' + s;
-        b.innerHTML = dieSVG(s, null) + '<span>' + (s === 2 ? 'Moeda' : 'd' + s) + '</span>';
-        b.addEventListener('click', () => s === 2 ? submitCoin() : trayAdd(s));
+        const b = document.createElement('button'); b.type = 'button'; b.title = 'd' + s;
+        b.innerHTML = dieSVG(s, null) + '<span>d' + s + '</span>';
+        b.addEventListener('click', () => trayAdd(s));
         tray.appendChild(b);
       });
+      const coin = document.createElement('button'); coin.type = 'button'; coin.title = 'Lançar moeda (cara ou coroa)';
+      coin.innerHTML = '<span class="coinTrayIcon">◉</span><span>Moeda</span>';
+      coin.addEventListener('click', submitCoin); tray.appendChild(coin);
     }
     function trayAdd(s) {
       let v = input.value.trim();
