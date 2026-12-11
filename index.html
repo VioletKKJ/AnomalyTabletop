@@ -1186,6 +1186,27 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   #envShadowDial i::after { content: ''; position: absolute; right: -3px; top: -3px; border-left: 7px solid var(--accent); border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
   #envShadowDial.off { opacity: .35; }
   #envPanel .envShadowChk { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-dim); }
+
+/* Animações locais de Props e Tokens */
+.pieceContent[data-vtt-anim="wind"],.pieceContent[data-vtt-anim="sway"],.pieceContent[data-vtt-anim="foliage"]{transform-origin:50% 90%;animation:vttWind var(--vtt-duration,3s) ease-in-out infinite alternate}
+.pieceContent[data-vtt-anim="float"]{animation:vttFloat var(--vtt-duration,3s) ease-in-out infinite}
+.pieceContent[data-vtt-anim="pulse"]{animation:vttPulse var(--vtt-duration,2s) ease-in-out infinite}
+.pieceContent[data-vtt-anim="tremor"]{animation:vttTremor var(--vtt-duration,.18s) linear infinite}
+.pieceContent[data-vtt-anim="flame"]{transform-origin:50% 100%;animation:vttFlame var(--vtt-duration,.45s) ease-in-out infinite alternate}
+.pieceContent[data-vtt-anim="water"]{animation:vttWater var(--vtt-duration,2.5s) ease-in-out infinite alternate}
+.pieceContent[data-vtt-anim="foliage"] img,.pieceContent[data-vtt-anim="foliage"] video{transform-origin:50% 85%;animation:vttLeaves calc(var(--vtt-duration,3s)*.72) ease-in-out infinite alternate}
+.pieceContent[data-vtt-anim="flame"] img,.pieceContent[data-vtt-anim="flame"] video{animation:vttFlameInner calc(var(--vtt-duration,.45s)*.8) ease-in-out infinite alternate}
+.pieceContent[data-vtt-anim="water"] img,.pieceContent[data-vtt-anim="water"] video{animation:vttWaterInner calc(var(--vtt-duration,2.5s)*.9) ease-in-out infinite alternate}
+@keyframes vttWind{from{transform:rotate(calc(var(--vtt-angle,4deg)*-1)) skewX(-1deg)}to{transform:rotate(var(--vtt-angle,4deg)) skewX(1deg)}}
+@keyframes vttFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(var(--vtt-shift,5px)*-1))}}
+@keyframes vttPulse{0%,100%{transform:scale(1)}50%{transform:scale(var(--vtt-scale,1.035))}}
+@keyframes vttTremor{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(var(--vtt-shake,1px),calc(var(--vtt-shake,1px)*-1)) rotate(-.5deg)}75%{transform:translate(calc(var(--vtt-shake,1px)*-1),var(--vtt-shake,1px)) rotate(.5deg)}}
+@keyframes vttFlame{from{transform:scaleX(.96) skewX(-2deg)}to{transform:scaleX(1.04) skewX(2deg)}}
+@keyframes vttLeaves{from{transform:skewX(-2deg) rotate(-1deg);filter:saturate(1)}to{transform:skewX(3deg) rotate(1.5deg);filter:saturate(1.12)}}
+@keyframes vttFlameInner{from{transform:scaleY(.96) scaleX(1.03);filter:brightness(1)}to{transform:scaleY(1.05) scaleX(.97);filter:brightness(1.18)}}
+@keyframes vttWater{from{filter:saturate(1) brightness(1)}to{filter:saturate(1.12) brightness(1.06)}}
+@keyframes vttWaterInner{from{transform:scaleX(1) skewX(-.5deg)}to{transform:scaleX(1.012) skewX(.5deg)}}
+
 </style>
 </head>
 <body>
@@ -1932,6 +1953,11 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       <label class="tpLabel" for="tpIsoFeet">Pés (% da altura) <span id="tpIsoFeetVal"></span></label>
       <input type="range" id="tpIsoFeet" min="0" max="100" step="1" value="100" style="width:100%">
       <label class="tpCheck"><input type="checkbox" id="tpIsoNoFx"> Ignorar efeitos de Props (transparência/ocultar)</label>
+      <div class="ipSep">Animação</div>
+      <label class="tpLabel" for="tpIsoAnimType">Efeito</label>
+      <select id="tpIsoAnimType" style="width:100%"><option value="none">Desativada</option><option value="wind">Vento</option><option value="sway">Balanço</option><option value="foliage">Folhas e galhos ao vento</option><option value="float">Flutuação</option><option value="pulse">Pulsação</option><option value="tremor">Tremor</option><option value="flame">Chamas</option><option value="water">Água</option></select>
+      <label class="tpLabel" for="tpIsoAnimIntensity">Intensidade <span id="tpIsoAnimIntensityVal">50%</span></label><input type="range" id="tpIsoAnimIntensity" min="0" max="100" step="5" value="50" style="width:100%">
+      <label class="tpLabel" for="tpIsoAnimSpeed">Velocidade <span id="tpIsoAnimSpeedVal">50%</span></label><input type="range" id="tpIsoAnimSpeed" min="0" max="100" step="5" value="50" style="width:100%">
     </div>
 
 
@@ -1970,6 +1996,11 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     <label class="ipLabel" for="ipRot">Rotação</label>
     <div class="ipRow"><input type="range" id="ipRot" min="0" max="359" step="1"><input type="number" class="ipNum" id="ipRotNum" min="0" max="359"></div>
     <label class="ipCheck"><input type="checkbox" id="ipFlip"> Espelhar</label>
+    <div class="ipSep">Animação</div>
+    <label class="ipLabel" for="ipAnimType">Efeito</label>
+    <select id="ipAnimType"><option value="none">Desativada</option><option value="wind">Vento</option><option value="sway">Balanço</option><option value="foliage">Folhas e galhos ao vento</option><option value="float">Flutuação</option><option value="pulse">Pulsação</option><option value="tremor">Tremor</option><option value="flame">Chamas</option><option value="water">Água</option></select>
+    <label class="ipLabel" for="ipAnimIntensity">Intensidade <span id="ipAnimIntensityVal">50%</span></label><input type="range" id="ipAnimIntensity" min="0" max="100" step="5" value="50" style="width:100%">
+    <label class="ipLabel" for="ipAnimSpeed">Velocidade <span id="ipAnimSpeedVal">50%</span></label><input type="range" id="ipAnimSpeed" min="0" max="100" step="5" value="50" style="width:100%">
     <div class="ipSep">Estados</div>
     <div id="ipStates" class="ipStates"></div>
     <button id="ipAddState" type="button" style="width:100%;margin-top:6px;">+ Adicionar estado</button>
@@ -2565,6 +2596,11 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   const ISO_FX = ['none', 'fade', 'hide'];
   function isoNum(v, lo, hi, d) { v = parseFloat(v); return isNaN(v) ? d : Math.min(hi, Math.max(lo, v)); }
   function isoUrl(u) { u = String(u || '').trim(); if (u.slice(0, 7) === 'http://') u = 'https://' + u.slice(7); return /^https:\/\//i.test(u) ? u : ''; }
+  function isoCleanAnim(r) {
+    r = r && typeof r === 'object' ? r : {};
+    const types = ['none','wind','sway','foliage','float','pulse','tremor','flame','water'];
+    return { type: types.includes(r.type) ? r.type : 'none', intensity: Math.round(isoNum(r.intensity, 0, 100, 50)), speed: Math.round(isoNum(r.speed, 0, 100, 50)) };
+  }
   function isoCleanProp(r) {
     if (!r || typeof r !== 'object') return null;
     const id = String(r.id || ''), src = isoUrl(r.src);
@@ -2575,7 +2611,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     const ox = isoNum(o.x, 0, 0.98, 0), oy = isoNum(o.y, 0, 0.98, 0);
     const ow = Math.min(isoNum(o.w, 0.02, 1, 1), 1 - ox), oh = Math.min(isoNum(o.h, 0.02, 1, 1), 1 - oy);
     return {
-      id, src, states, active_state, name: String(r.name || '').slice(0, 60),
+      id, src, states, active_state, name: String(r.name || '').slice(0, 60), animation: isoCleanAnim(r.animation),
       groupId: /^[\w-]{1,64}$/.test(String(r.groupId || '')) ? String(r.groupId) : '',
       x: isoNum(r.x, -1e6, 1e6, 0), y: isoNum(r.y, -1e6, 1e6, 0),
       size: isoNum(r.size, 8, 4096, 256), rot: ((Math.round(isoNum(r.rot, -1e5, 1e5, 0)) % 360) + 360) % 360,
@@ -2592,9 +2628,10 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   function isoCleanTok(r) {
     if (!r || typeof r !== 'object') return null;
     const layer = Math.round(isoNum(r.layer, -9999, 9999, 0)), auto = !(r.auto === false || r.auto === 'false');
-    const feet = isoNum(r.feet, 0, 1, 1), noFx = r.noFx === true || r.noFx === 'true';
-    if (layer === 0 && auto && Math.abs(feet - 1) < 0.001 && !noFx && r.shadow !== false && r.shadow !== 'false') return null;
-    return { layer, auto, feet, noFx, shadow: !(r.shadow === false || r.shadow === 'false') };
+    const feet = isoNum(r.feet, 0, 1, 1), noFx = r.noFx === true || r.noFx === 'true', animation = isoCleanAnim(r.animation);
+    const animDefault = animation.type === 'none' && animation.intensity === 50 && animation.speed === 50;
+    if (layer === 0 && auto && Math.abs(feet - 1) < 0.001 && !noFx && r.shadow !== false && r.shadow !== 'false' && animDefault) return null;
+    return { layer, auto, feet, noFx, shadow: !(r.shadow === false || r.shadow === 'false'), animation };
   }
   function normalizeIso(raw) {
     const out = { enabled: false, props: [], tokens: {}, groups: [] };
@@ -9675,11 +9712,11 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       size: $('ipSize'), sizeNum: $('ipSizeNum'), rot: $('ipRot'), rotNum: $('ipRotNum'), flip: $('ipFlip'),
       fx: $('ipFx'), fadeBox: $('ipFadeBox'), fade: $('ipFade'), fadeVal: $('ipFadeVal'), ovBox: $('ipOvBox'), ovReset: $('ipOvReset'),
       hidden: $('ipHidden'), locked: $('ipLocked'), dup: $('ipDup'), del: $('ipDel'),
-      states: $('ipStates'), addState: $('ipAddState'), stateFile: $('ipStateFile'), group: $('ipGroup')
+      states: $('ipStates'), addState: $('ipAddState'), stateFile: $('ipStateFile'), group: $('ipGroup'), animType: $('ipAnimType'), animIntensity: $('ipAnimIntensity'), animIntensityVal: $('ipAnimIntensityVal'), animSpeed: $('ipAnimSpeed'), animSpeedVal: $('ipAnimSpeedVal')
     };
     const groupAddBtn = $('isoGroupAdd');
     const collapsedGroups = new Set();
-    const tk = { box: $('tpIso'), layer: $('tpIsoLayer'), auto: $('tpIsoAuto'), feet: $('tpIsoFeet'), feetVal: $('tpIsoFeetVal'), noFx: $('tpIsoNoFx') };
+    const tk = { box: $('tpIso'), layer: $('tpIsoLayer'), auto: $('tpIsoAuto'), feet: $('tpIsoFeet'), feetVal: $('tpIsoFeetVal'), noFx: $('tpIsoNoFx'), animType: $('tpIsoAnimType'), animIntensity: $('tpIsoAnimIntensity'), animIntensityVal: $('tpIsoAnimIntensityVal'), animSpeed: $('tpIsoAnimSpeed'), animSpeedVal: $('tpIsoAnimSpeedVal') };
     const els = new Map();
     const pend = new Map();
     let toolOn = false, selId = null, selectedIds = new Set(), ver = 0, sigLast = '', raf = 0, persistTimer = null, wasOn = false, lastTickAt = 0;
@@ -9690,7 +9727,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     const propById = (id) => cfg().props.find((p) => p.id === id);
     const propImageUrl = (p) => p && p.active_state > 0 && p.states[p.active_state - 1] ? p.states[p.active_state - 1] : (p ? p.src : '');
     const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    const TOK_DEF = { layer: 0, auto: true, feet: 1, noFx: false };
+    const TOK_DEF = { layer: 0, auto: true, feet: 1, noFx: false, animation: { type: 'none', intensity: 50, speed: 50 } };
 
     toolBtn.innerHTML = ico('layers', 18);
     $('isoClose').innerHTML = ico('x', 14);
@@ -9740,6 +9777,19 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       applyProp(p, el);
       return el;
     }
+    function applyVttAnimation(target, raw) {
+      if (!target) return;
+      const a = isoCleanAnim(raw), signature = a.type + '|' + a.intensity + '|' + a.speed;
+      if (target.dataset.vttAnimSignature === signature) return;
+      target.dataset.vttAnimSignature = signature;
+      target.dataset.vttAnim = a.type;
+      const intensity = a.intensity / 100, speed = a.speed / 100;
+      target.style.setProperty('--vtt-duration', (4.8 - speed * 4.35).toFixed(2) + 's');
+      target.style.setProperty('--vtt-angle', (1 + intensity * 9).toFixed(1) + 'deg');
+      target.style.setProperty('--vtt-shift', (1 + intensity * 12).toFixed(1) + 'px');
+      target.style.setProperty('--vtt-scale', (1 + intensity * 0.09).toFixed(3));
+      target.style.setProperty('--vtt-shake', (0.3 + intensity * 2.2).toFixed(1) + 'px');
+    }
     function applyProp(p, el) {
       const r = el._r;
       const activeUrl = propImageUrl(p);
@@ -9751,6 +9801,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       el.classList.toggle('iso-hidden', p.hidden);
       el.classList.toggle('iso-locked', p.locked);
       el.classList.toggle('iso-fx', p.fx !== 'none');
+      applyVttAnimation(r.c, p.animation);
       const ay = (p.ay * 100) + '%';
       r.al.style.top = ay; r.ah.style.top = ay;
       r.ov.style.left = (p.ov.x * 100) + '%'; r.ov.style.top = (p.ov.y * 100) + '%';
@@ -9990,6 +10041,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       set(f.size, Math.round(p.size)); set(f.sizeNum, Math.round(p.size));
       set(f.rot, p.rot); set(f.rotNum, p.rot);
       f.flip.checked = p.flip; f.fx.value = p.fx;
+      const anim = isoCleanAnim(p.animation);
+      f.animType.value = anim.type; set(f.animIntensity, anim.intensity); f.animIntensityVal.textContent = anim.intensity + '%';
+      set(f.animSpeed, anim.speed); f.animSpeedVal.textContent = anim.speed + '%';
       f.fadeBox.classList.toggle('hidden', p.fx !== 'fade');
       f.ovBox.classList.toggle('hidden', p.fx === 'none');
       set(f.fade, Math.round(p.fade * 100)); f.fadeVal.textContent = Math.round(p.fade * 100) + '%';
@@ -10024,6 +10078,10 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       } catch (err) { alert('Erro ao adicionar estado: ' + err.message); }
     });
     f.name.addEventListener('input', () => upd({ name: f.name.value.trim() }));
+    const patchPropAnimation = (patch) => { const p = propById(selId); if (!p) return; upd({ animation: Object.assign({}, isoCleanAnim(p.animation), patch) }); };
+    f.animType.addEventListener('change', () => patchPropAnimation({ type: f.animType.value }));
+    f.animIntensity.addEventListener('input', () => { f.animIntensityVal.textContent = f.animIntensity.value + '%'; patchPropAnimation({ intensity: Number(f.animIntensity.value) }); });
+    f.animSpeed.addEventListener('input', () => { f.animSpeedVal.textContent = f.animSpeed.value + '%'; patchPropAnimation({ speed: Number(f.animSpeed.value) }); });
     f.group.addEventListener('change', () => upd({ groupId: f.group.value || '' }));
     bulkGroupApply.addEventListener('click', () => {
       const ids = Array.from(selectedIds).filter(id => !!propById(id));
@@ -10189,6 +10247,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       tk.layer.value = o.layer; tk.auto.checked = o.auto !== false;
       tk.feet.value = Math.round(o.feet * 100); tk.feetVal.textContent = Math.round(o.feet * 100) + '%';
       tk.noFx.checked = !!o.noFx;
+      const anim = isoCleanAnim(o.animation);
+      tk.animType.value = anim.type; tk.animIntensity.value = anim.intensity; tk.animIntensityVal.textContent = anim.intensity + '%';
+      tk.animSpeed.value = anim.speed; tk.animSpeedVal.textContent = anim.speed + '%';
       sigLast = '';
     }
     function patchToken(patch) {
@@ -10219,6 +10280,10 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     tk.auto.addEventListener('change', () => patchToken({ auto: tk.auto.checked }));
     tk.feet.addEventListener('input', () => { tk.feetVal.textContent = tk.feet.value + '%'; patchToken({ feet: tk.feet.value / 100 }); });
     tk.noFx.addEventListener('change', () => patchToken({ noFx: tk.noFx.checked }));
+    const patchTokenAnimation = (patch) => { const current = isoCleanAnim(Object.assign({}, TOK_DEF.animation, cfg().tokens[propsTokenId] && cfg().tokens[propsTokenId].animation)); patchToken({ animation: Object.assign({}, current, patch) }); };
+    tk.animType.addEventListener('change', () => patchTokenAnimation({ type: tk.animType.value }));
+    tk.animIntensity.addEventListener('input', () => { tk.animIntensityVal.textContent = tk.animIntensity.value + '%'; patchTokenAnimation({ intensity: Number(tk.animIntensity.value) }); });
+    tk.animSpeed.addEventListener('input', () => { tk.animSpeedVal.textContent = tk.animSpeed.value + '%'; patchTokenAnimation({ speed: Number(tk.animSpeed.value) }); });
 
     // ---------- recebido pelos jogadores ----------
     function onPatch(pl) {
@@ -10252,7 +10317,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         const t = tokenData.get(id); if (!t) return;
         const o = tokOpts[id], l = parseFloat(el.style.left) || 0, tp = parseFloat(el.style.top) || 0, w = el.offsetWidth, h = el.offsetHeight;
         T.push({ id, el, t, o, l, tp, w, h, layer: o ? o.layer : 0, auto: o ? o.auto !== false : true, fy: tp + h * (o ? o.feet : 1) });
-        parts.push(id, l, tp, w, h, t.z || 0, t.hidden ? 1 : 0, o ? o.layer + ',' + o.auto + ',' + o.feet + ',' + o.noFx : '');
+        const anim = isoCleanAnim(o && o.animation);
+        applyVttAnimation(el.querySelector('.pieceContent'), anim);
+        parts.push(id, l, tp, w, h, t.z || 0, t.hidden ? 1 : 0, o ? o.layer + ',' + o.auto + ',' + o.feet + ',' + o.noFx : '', anim.type + ',' + anim.intensity + ',' + anim.speed);
       });
       els.forEach((el, id) => {
         const p = propById(id); if (!p) return;
