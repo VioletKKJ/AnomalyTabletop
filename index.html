@@ -2576,7 +2576,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     const ow = Math.min(isoNum(o.w, 0.02, 1, 1), 1 - ox), oh = Math.min(isoNum(o.h, 0.02, 1, 1), 1 - oy);
     return {
       id, src, states, active_state, name: String(r.name || '').slice(0, 60),
-      groupId: /^[\\w-]{1,64}$/.test(String(r.groupId || '')) ? String(r.groupId) : '',
+      groupId: /^[\w-]{1,64}$/.test(String(r.groupId || '')) ? String(r.groupId) : '',
       x: isoNum(r.x, -1e6, 1e6, 0), y: isoNum(r.y, -1e6, 1e6, 0),
       size: isoNum(r.size, 8, 4096, 256), rot: ((Math.round(isoNum(r.rot, -1e5, 1e5, 0)) % 360) + 360) % 360,
       flip: r.flip === true || r.flip === 'true',
@@ -2605,7 +2605,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       raw.groups.slice(0, 100).forEach((g) => {
         if (!g || typeof g !== 'object') return;
         const id = String(g.id || '');
-        if (!/^[\\w-]{1,64}$/.test(id) || seenGroups.has(id)) return;
+        if (!/^[\w-]{1,64}$/.test(id) || seenGroups.has(id)) return;
         seenGroups.add(id);
         out.groups.push({ id, name: String(g.name || 'Novo grupo').trim().slice(0, 50) || 'Novo grupo' });
       });
