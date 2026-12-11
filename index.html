@@ -865,6 +865,24 @@
   .min .dShape { stroke: #ff5252; }
   .drop .dShape { stroke: #6b6f82; }
 
+  /* --- moeda: metal antigo, animação compartilhada --- */
+  .coinBlock { display:flex; flex-direction:column; align-items:center; gap:15px; transition:opacity .35s,transform .35s; }
+  .coinBlock.out { opacity:0; transform:translateY(-10px); }
+  .coinToss { width:clamp(116px,24vw,156px); height:clamp(116px,24vw,156px); display:grid; place-items:center; perspective:850px; animation:coinToss 1.65s cubic-bezier(.2,.72,.28,1) both; }
+  .coinSpin { position:relative; width:100%; height:100%; transform-style:preserve-3d; animation:coinFlip 1.65s cubic-bezier(.18,.72,.22,1) both; }
+  .coinDisc { position:absolute; inset:0; border-radius:50%; border:5px solid #76552c; background:radial-gradient(circle at 35% 28%,#d6b978 0%,#a98242 36%,#59401f 76%,#2c2117 100%); box-shadow:inset 0 0 0 3px #d1ad69,inset 0 0 0 7px #5b4328,0 13px 28px rgba(0,0,0,.65); backface-visibility:hidden; display:grid; place-items:center; overflow:hidden; }
+  .coinDisc::before { content:""; position:absolute; inset:13px; border:2px solid rgba(49,34,19,.78); border-radius:50%; box-shadow:inset 0 0 0 2px rgba(224,190,121,.45); }
+  .coinDisc::after { content:""; position:absolute; inset:20px; border:1px dashed rgba(49,34,19,.55); border-radius:50%; }
+  .coinDisc.back { transform:rotateY(180deg) translateZ(3px); }
+  .coinDisc.front { transform:translateZ(3px); }
+  .coinDisc span { position:relative; z-index:1; color:#382817; font-family:Georgia,serif; font-weight:900; font-size:clamp(17px,4vw,23px); letter-spacing:2px; text-shadow:0 1px rgba(239,211,151,.5); }
+  .coinDisc small { position:absolute; bottom:27%; z-index:1; color:rgba(56,40,23,.8); font:700 9px Georgia,serif; letter-spacing:2px; }
+  .coinEdge { position:absolute; inset:0; border-radius:50%; transform:translateZ(-1px); background:repeating-linear-gradient(90deg,#4a351f 0 3px,#c09a58 3px 5px); }
+  .coinResult { color:#e4d1aa; font:800 19px Georgia,serif; letter-spacing:4px; text-shadow:0 2px 12px rgba(0,0,0,.9); opacity:0; transform:translateY(8px); transition:opacity .3s,transform .3s; }
+  .coinResult.show { opacity:1; transform:none; }
+  @keyframes coinToss { 0%{transform:translateY(95px) scale(.62);opacity:0} 18%{opacity:1} 42%{transform:translateY(-105px) scale(1.04)} 72%{transform:translateY(12px) scale(.98)} 84%{transform:translateY(-10px) scale(1.01)} 100%{transform:translateY(0) scale(1);opacity:1} }
+  @keyframes coinFlip { from{transform:rotateY(0deg) rotateX(12deg)} to{transform:rotateY(var(--coin-end,1800deg)) rotateX(0deg)} }
+
   /* --- animação na tela --- */
   #diceStage { position: fixed; inset: 0; z-index: 60020; pointer-events: none; display: flex; align-items: center; justify-content: center; padding-bottom: 10vh; }
   .rollBlock { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: min(92vw, 720px); transition: opacity .35s, transform .35s; }
@@ -890,6 +908,7 @@
   @media (prefers-reduced-motion: reduce) {
     .dieWrap { animation: none; }
     .dieWrap.settled svg { animation: none; }
+    .coinToss,.coinSpin { animation-duration:.01ms; animation-iteration-count:1; }
   }
 
 #itemsBtn{position:relative}#itemsBadge{position:absolute;top:-2px;right:-2px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--accent-gradient);color:#fff;font-size:10px;font-weight:700;line-height:16px;text-align:center;pointer-events:none}
@@ -8575,7 +8594,24 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
 
     // ---------- animação na tela ----------
     function clearStage() {
-      stage.querySelectorAll('.rollBlock').forEach((b) => { if (b._iv) clearInterval(b._iv); b.classList.add('out'); later(() => b.remove(), 360); });
+      stage.querySelectorAll('.rollBlock, .coinBlock').forEach((b) => { if (b._iv) clearInterval(b._iv); b.classList.add('out'); later(() => b.remove(), 360); });
+    }
+    function playCoin(value, name) {
+      clearStage();
+      const isCara = value === 1;
+      const block = document.createElement('div'); block.className = 'coinBlock';
+      const meta = document.createElement('div'); meta.className = 'rollMeta'; meta.textContent = name + ' · Moeda';
+      const toss = document.createElement('div'); toss.className = 'coinToss';
+      const spin = document.createElement('div'); spin.className = 'coinSpin';
+      spin.style.setProperty('--coin-end', isCara ? '1800deg' : '1980deg');
+      const edge = document.createElement('div'); edge.className = 'coinEdge';
+      const front = document.createElement('div'); front.className = 'coinDisc front'; front.innerHTML = '<span>CARA</span><small>ANOMALY</small>';
+      const back = document.createElement('div'); back.className = 'coinDisc back'; back.innerHTML = '<span>COROA</span><small>ANOMALY</small>';
+      spin.append(edge, front, back); toss.appendChild(spin);
+      const result = document.createElement('div'); result.className = 'coinResult'; result.textContent = isCara ? 'CARA' : 'COROA';
+      block.append(meta, toss, result); stage.appendChild(block);
+      later(() => result.classList.add('show'), 1660);
+      later(() => { block.classList.add('out'); later(() => block.remove(), 400); }, 4300);
     }
     function playDice(roll, name) {
       clearStage();
@@ -8656,7 +8692,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       const d = document.createElement('div'); d.className = 'chatMsg' + (mine ? ' me' : '');
       const who = '<div class="who"><b>' + esc(m.name) + '</b>' + (m.role === 'mestre' ? '<span class="rl">mestre</span>' : '') + '<span class="tm">' + fmtTime(m.ts) + '</span></div>';
       d.innerHTML = who + (m.kind === 'roll' ? rollHTML(m.roll) : '<div class="body"></div>');
-      if (m.kind !== 'roll') d.querySelector('.body').textContent = m.text;
+      if (m.kind === 'coin') d.querySelector('.body').textContent = 'Moeda: ' + (m.value === 1 ? 'Cara' : 'Coroa');
+      else if (m.kind !== 'roll') d.querySelector('.body').textContent = m.text;
       pushNode(d, mine);
       if (!mine && collapsed) { unread++; paintBadge(); }
       return d;
@@ -8665,6 +8702,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       if (!p || typeof p !== 'object') return null;
       const base = { name: String(p.name || 'Jogador').slice(0, 40), role: p.role === 'mestre' ? 'mestre' : 'jogador', ts: Number(p.ts) || Date.now() };
       if (p.kind === 'roll') { const roll = cleanRoll(p.roll); return roll ? Object.assign(base, { kind: 'roll', roll }) : null; }
+      if (p.kind === 'coin') { const value = Number(p.value); return (value === 1 || value === 2) ? Object.assign(base, { kind: 'coin', value }) : null; }
       if (p.kind === 'text') { const text = String(p.text || '').slice(0, 300); return text ? Object.assign(base, { kind: 'text', text }) : null; }
       return null;
     }
@@ -8674,6 +8712,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     function deliver(m) {
       const node = renderMsg(m, true);
       if (m.kind === 'roll') playDice(m.roll, m.name);
+      else if (m.kind === 'coin') playCoin(m.value, m.name);
       if (!channel) { node.classList.add('failed'); return; }
       Promise.resolve(channel.send({ type: 'broadcast', event: 'msg', payload: m }))
         .then((res) => { if (res && res !== 'ok') node.classList.add('failed'); })
@@ -8688,12 +8727,17 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       const src = cmd ? cmd[1] : (DICE_START.test(raw) ? raw : null);
       const base = { name: myName(), role: currentRole === 'mestre' ? 'mestre' : 'jogador', ts: Date.now() };
       if (src === null) { deliver(Object.assign(base, { kind: 'text', text: raw.slice(0, 300) })); return; }
+      if (/^\s*1?d2\s*$/i.test(src)) { deliver(Object.assign(base, { kind: 'coin', value: rnd(2) })); return; }
       const p = parseRoll(src);
       if (p.error) { sys(p.error, true); return; }
       deliver(Object.assign(base, { kind: 'roll', roll: executeRoll(p) }));
     }
+    function submitCoin() {
+      const base = { name: myName(), role: currentRole === 'mestre' ? 'mestre' : 'jogador', ts: Date.now() };
+      deliver(Object.assign(base, { kind: 'coin', value: rnd(2) }));
+    }
     function helpText() {
-      return 'Dados: 2d20+10 · d100 · d% · 1d20+5 ataque · 4d6kh3 (mantém os 3 maiores) · 2d20kl1 (o menor) · 5d10dl1 (descarta o menor). ' +
+      return 'Moeda: d2 (cara ou coroa) · Dados: 2d20+10 · d100 · d% · 1d20+5 ataque · 4d6kh3 (mantém os 3 maiores) · 2d20kl1 (o menor) · 5d10dl1 (descarta o menor). ' +
         'Funciona de d2 (moeda) até d1000, e também com /r. /limpar apaga o chat só para você.';
     }
 
@@ -8701,9 +8745,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     function buildTray() {
       tray.innerHTML = '';
       TRAY_DICE.forEach((s) => {
-        const b = document.createElement('button'); b.type = 'button'; b.title = 'd' + s;
-        b.innerHTML = dieSVG(s, null) + '<span>d' + s + '</span>';
-        b.addEventListener('click', () => trayAdd(s));
+        const b = document.createElement('button'); b.type = 'button'; b.title = s === 2 ? 'Moeda (cara ou coroa)' : 'd' + s;
+        b.innerHTML = dieSVG(s, null) + '<span>' + (s === 2 ? 'Moeda' : 'd' + s) + '</span>';
+        b.addEventListener('click', () => s === 2 ? submitCoin() : trayAdd(s));
         tray.appendChild(b);
       });
     }
@@ -8736,6 +8780,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
           const m = cleanMsg(payload); if (!m) return;
           if (!projectorMode) renderMsg(m, false);
           if (m.kind === 'roll') playDice(m.roll, m.name);   // o projetor também mostra a animação
+          else if (m.kind === 'coin') playCoin(m.value, m.name);
         })
         .subscribe((status) => {
           ready = status === 'SUBSCRIBED';
@@ -8747,7 +8792,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       clearRealtimeChannelState('chat');
       ready = false; unread = 0; paintBadge();
       timers.forEach(clearTimeout); timers.clear();
-      stage.querySelectorAll('.rollBlock').forEach((b) => { if (b._iv) clearInterval(b._iv); b.remove(); });
+      stage.querySelectorAll('.rollBlock, .coinBlock').forEach((b) => { if (b._iv) clearInterval(b._iv); b.remove(); });
       log.innerHTML = ''; dock.classList.add('hidden');
     }
 
