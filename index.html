@@ -1213,6 +1213,194 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
 @keyframes vttWater{from{filter:saturate(1) brightness(1)}to{filter:saturate(1.12) brightness(1.06)}}
 @keyframes vttWaterInner{from{transform:scaleX(1) skewX(-.5deg)}to{transform:scaleX(1.012) skewX(.5deg)}}
 
+
+  /* RESPONSIVO MOBILE V2: painéis maiores passam a funcionar como folhas roláveis.
+     Mantém a geometria e os controles do desktop sem alterações. */
+  @media (max-width: 700px) {
+    :root { --mobile-edge: 8px; }
+    .card {
+      width: 100%;
+      max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+      padding: 16px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    #setupOverlay, #loginOverlay, #createRoomOverlay, #joinRoomOverlay,
+    #cropOverlay, #imageCompressionOverlay, #playersOverlay, #scenesOverlay,
+    #tokenVisionModal, #libMoveModal, #libStatesModal, #isoLibOverlay,
+    #itemEditOverlay, #itemShareOverlay, #deleteRoomOverlay {
+      padding: 10px;
+      overflow-y: auto;
+      align-items: center;
+    }
+    #preferencesOverlay { padding: 10px !important; }
+    #preferencesOverlay > .card { max-height: calc(100dvh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important; }
+    .row { flex-wrap: wrap; }
+    .row button { min-height: 40px; }
+
+    #sideToolbar {
+      max-height: calc(100dvh - 126px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+    }
+    #sideToolbar button, #sideToolbar label.btn { flex: none; }
+
+    #libDrawer {
+      width: min(340px, calc(100vw - 68px)) !important;
+      height: min(68dvh, 560px) !important;
+      max-height: calc(100dvh - 86px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+      bottom: auto !important;
+      overflow: hidden;
+    }
+    #libGrid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)) !important; }
+    #libMenu, #contextMenu, #boardContextMenu, #lightContextMenu {
+      max-width: calc(100vw - 16px);
+      max-height: calc(100dvh - 20px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    #libMenu button, #contextMenu button, #boardContextMenu button, #lightContextMenu button {
+      min-height: 40px;
+    }
+
+    #envPanel {
+      left: 8px !important;
+      right: 8px !important;
+      width: auto !important;
+      max-height: calc(100dvh - 70px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+      padding: 12px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    #envPanel .envChips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #envPanel .envRow > span.lb { width: 82px; }
+
+    #mediaPanel {
+      left: 8px !important;
+      right: 8px !important;
+      top: max(58px, calc(env(safe-area-inset-top, 0px) + 50px)) !important;
+      width: auto !important;
+      max-height: calc(100dvh - 70px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+      padding: 11px 12px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    #mediaPanel .mdTab { min-height: 38px; }
+    #mediaPanel .mdTabPanel { min-width: 0; }
+    #mediaPanel #mdList { max-height: 34dvh; overflow-y: auto; overscroll-behavior: contain; }
+
+    #tokenPropsPanel {
+      left: 8px !important;
+      right: 8px !important;
+      bottom: max(8px, env(safe-area-inset-bottom, 8px)) !important;
+      width: auto !important;
+      max-height: min(64dvh, calc(100dvh - 76px)) !important;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+    #tokenPropsPanel .tpHead {
+      position: sticky;
+      top: -12px;
+      z-index: 4;
+      margin: -12px -14px 8px;
+      padding: 9px 14px 7px;
+      background: rgba(26, 28, 36, .98);
+      border-radius: 14px 14px 0 0;
+    }
+
+    /* Corrige a altura herdada do layout quase integral em celulares estreitos. */
+    #isoPanel {
+      left: 8px !important;
+      right: 8px !important;
+      top: auto !important;
+      bottom: max(8px, env(safe-area-inset-bottom, 8px)) !important;
+      width: auto !important;
+      height: min(68dvh, 620px) !important;
+      max-height: calc(100dvh - 76px - env(safe-area-inset-top, 0px)) !important;
+      overflow: hidden !important;
+    }
+    #isoWorkspace {
+      grid-template-columns: minmax(0, 1fr) !important;
+      grid-template-rows: minmax(105px, .72fr) minmax(0, 1.28fr) !important;
+      min-height: 0;
+    }
+    #isoListColumn, #isoPropsColumn {
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    #isoPanel .isoHead {
+      flex-wrap: wrap;
+      position: sticky;
+      top: -12px;
+      z-index: 5;
+      margin: -12px -14px 6px;
+      padding: 9px 12px 7px;
+      background: rgba(26, 28, 36, .98);
+    }
+    #isoPanel .isoHead button, #isoPanel .isoHead label.btn { min-height: 36px; }
+    #isoPanel .isoNote { font-size: 10px; }
+
+    #itemsPanel {
+      left: 8px !important;
+      right: 8px !important;
+      bottom: max(8px, env(safe-area-inset-bottom, 8px)) !important;
+      width: auto !important;
+      max-height: 64dvh !important;
+      overflow: hidden;
+    }
+    #itemsList { max-height: 48dvh; overflow-y: auto; overscroll-behavior: contain; }
+    #itemViewer .ivTop { flex-wrap: wrap; gap: 6px; padding: max(8px, env(safe-area-inset-top, 8px)) 8px 8px; }
+    #itemViewer .ivTools { flex-wrap: wrap; }
+    #itemViewer .ivTools button { min-width: 38px; min-height: 38px; }
+
+    #chatPanel {
+      width: min(360px, calc(100vw - 16px));
+      height: min(42dvh, 340px);
+      max-height: calc(100dvh - 100px);
+    }
+    #drawPanel, #editorToolPanels > div[id$="EditorNav"] {
+      bottom: max(8px, env(safe-area-inset-bottom, 8px));
+      max-height: 30dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    #drawPanel { max-width: calc(100vw - 16px); }
+    #editorToolPanels > div[id$="EditorNav"] { max-width: calc(100vw - 16px); }
+    #editorToolPanels > div[id$="EditorNav"] button { min-height: 38px; }
+
+    #gridOverlay .card { max-height: calc(100dvh - 70px - env(safe-area-inset-top, 0px)); }
+    #lightModal { bottom: max(8px, env(safe-area-inset-bottom, 8px)); }
+    #lightModal .card { width: min(360px, calc(100vw - 16px)); max-height: 48dvh; overflow-y: auto; }
+    .libStatesCard { max-height: calc(100dvh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); padding: 12px; }
+    #libStatesList { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 7px; }
+    .roomStorageCard { width: 100%; max-height: calc(100dvh - 16px); }
+    .roomStorageFooter { flex-wrap: wrap; }
+  }
+
+  @media (max-width: 420px) {
+    #topBar .brandTitle h1 { max-width: 58px !important; }
+    #topBar { gap: 2px !important; }
+    #topBar .navBtn { width: 36px !important; min-width: 36px !important; }
+    #envPanel .envChips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #isoPanel .isoHead { gap: 4px; }
+    #isoPanel .isoHead button, #isoPanel .isoHead label.btn { padding: 0 7px; font-size: 11px; }
+    #isoBulkGroup { flex-wrap: wrap; }
+    #isoBulkGroup select { flex-basis: 100%; }
+    #isoBulkGroup button { flex: 1; }
+    #tokenPropsPanel .tpActions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .roomStorageThumb { width: 58px; height: 52px; }
+  }
+
 </style>
 </head>
 <body>
