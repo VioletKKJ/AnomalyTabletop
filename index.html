@@ -9908,7 +9908,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         wrap.appendChild(body); listEl.appendChild(wrap);
       };
       groups.forEach(g => renderSection(g.id, g.name, props.filter(p => p.groupId === g.id), g));
-      renderSection('__ungrouped__', 'Sem grupo', props.filter(p => !groupIds.has(p.groupId), null), null);
+      renderSection('__ungrouped__', 'Sem grupo', props.filter(p => !groupIds.has(p.groupId)), null);
     }
     function renderPropStates(p) {
       f.states.innerHTML = '';
