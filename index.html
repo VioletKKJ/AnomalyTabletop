@@ -1109,6 +1109,15 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   .isoRow .isoDepth { font-size: 10px; color: var(--text-dim); }
   .isoRow button { min-height: 26px; width: 28px; padding: 0; justify-content: center; background: transparent; }
   .isoRow button.on { color: #ffc107; }
+  .isoGroup { border: 1px solid rgba(255,255,255,.08); border-radius: 9px; overflow: hidden; background: rgba(255,255,255,.025); }
+  .isoGroupHead { display:flex; align-items:center; gap:6px; padding:6px 7px; background:rgba(255,255,255,.045); min-height:34px; }
+  .isoGroupHead .isoGroupToggle { flex:1; min-width:0; display:flex; align-items:center; gap:7px; padding:2px 0; background:transparent; border:0; text-align:left; }
+  .isoGroupHead .isoGroupName { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; font-weight:650; }
+  .isoGroupHead .isoGroupCount { color:var(--text-dim); font-size:10px; }
+  .isoGroupHead button { min-height:25px; width:26px; padding:0; justify-content:center; background:transparent; }
+  .isoGroupItems { display:flex; flex-direction:column; gap:4px; padding:5px; }
+  .isoGroupItems.collapsed { display:none; }
+  .isoGroupEmpty { padding:8px; color:var(--text-dim); font-size:10px; text-align:center; }
   .isoEmpty { text-align: center; color: var(--text-dim); font-size: 12px; line-height: 1.5; padding: 14px 6px; }
   #isoPanel label.ipLabel { display: flex; justify-content: space-between; margin: 10px 0 4px; font-size: 11px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: .5px; }
   #isoPanel input[type=text], #isoPanel input[type=number], #isoPanel select { width: 100%; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--panel-border); background: var(--bg); color: var(--text); font-size: 12px; -webkit-user-select: text; user-select: text; }
@@ -1915,11 +1924,13 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   <div class="isoHead"><div class="isoDragHandle" id="isoPanelDrag" role="separator" aria-label="Arraste para ajustar a altura do menu"></div><strong>Props</strong>
     <label class="btn primary" title="Enviar uma imagem como Prop">+ Prop<input type="file" id="isoFileInp" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm"></label>
     <button id="isoLibBtn" type="button" title="Criar Prop a partir de uma imagem da biblioteca">Biblioteca</button>
+    <button id="isoGroupAdd" type="button" title="Criar grupo de Props">+ Grupo</button>
     <button id="isoClose" type="button" title="Sair da ferramenta de Props" aria-label="Fechar"></button></div>
   <p class="isoNote">Os Props só podem ser editados enquanto esta ferramenta está aberta. Fora dela não interceptam cliques. Os tokens ficam travados aqui dentro.</p>
   <div id="isoList"></div>
   <div id="isoForm" class="hidden">
     <label class="ipLabel" for="ipName">Nome</label><input type="text" id="ipName" maxlength="60" placeholder="Sem nome" autocomplete="off">
+    <label class="ipLabel" for="ipGroup">Grupo</label><select id="ipGroup"><option value="">Sem grupo</option></select>
     <label class="ipLabel" for="ipDepth">Profundidade (camada)</label>
     <div class="ipRow"><input type="number" class="ipNum" id="ipDepth" step="1"><button id="ipBack" type="button">Trás</button><button id="ipFront" type="button">Frente</button></div>
     <label class="ipCheck"><input type="checkbox" id="ipAuto"> Ordenar automaticamente pelo ponto de referência</label>
@@ -2540,6 +2551,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     const ow = Math.min(isoNum(o.w, 0.02, 1, 1), 1 - ox), oh = Math.min(isoNum(o.h, 0.02, 1, 1), 1 - oy);
     return {
       id, src, states, active_state, name: String(r.name || '').slice(0, 60),
+      groupId: /^[\\w-]{1,64}$/.test(String(r.groupId || '')) ? String(r.groupId) : '',
       x: isoNum(r.x, -1e6, 1e6, 0), y: isoNum(r.y, -1e6, 1e6, 0),
       size: isoNum(r.size, 8, 4096, 256), rot: ((Math.round(isoNum(r.rot, -1e5, 1e5, 0)) % 360) + 360) % 360,
       flip: r.flip === true || r.flip === 'true',
@@ -2560,9 +2572,19 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     return { layer, auto, feet, noFx, shadow: !(r.shadow === false || r.shadow === 'false') };
   }
   function normalizeIso(raw) {
-    const out = { enabled: false, props: [], tokens: {} };
+    const out = { enabled: false, props: [], tokens: {}, groups: [] };
     if (!raw || typeof raw !== 'object') return out;
     out.enabled = raw.enabled === true || raw.enabled === 'true';
+    if (Array.isArray(raw.groups)) {
+      const seenGroups = new Set();
+      raw.groups.slice(0, 100).forEach((g) => {
+        if (!g || typeof g !== 'object') return;
+        const id = String(g.id || '');
+        if (!/^[\\w-]{1,64}$/.test(id) || seenGroups.has(id)) return;
+        seenGroups.add(id);
+        out.groups.push({ id, name: String(g.name || 'Novo grupo').trim().slice(0, 50) || 'Novo grupo' });
+      });
+    }
     if (Array.isArray(raw.props)) {
       const seen = new Set();
       raw.props.forEach((p) => { const c = isoCleanProp(p); if (c && !seen.has(c.id)) { seen.add(c.id); out.props.push(c); } });
@@ -9620,8 +9642,10 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       size: $('ipSize'), sizeNum: $('ipSizeNum'), rot: $('ipRot'), rotNum: $('ipRotNum'), flip: $('ipFlip'),
       fx: $('ipFx'), fadeBox: $('ipFadeBox'), fade: $('ipFade'), fadeVal: $('ipFadeVal'), ovBox: $('ipOvBox'), ovReset: $('ipOvReset'),
       hidden: $('ipHidden'), locked: $('ipLocked'), dup: $('ipDup'), del: $('ipDel'),
-      states: $('ipStates'), addState: $('ipAddState'), stateFile: $('ipStateFile')
+      states: $('ipStates'), addState: $('ipAddState'), stateFile: $('ipStateFile'), group: $('ipGroup')
     };
+    const groupAddBtn = $('isoGroupAdd');
+    const collapsedGroups = new Set();
     const tk = { box: $('tpIso'), layer: $('tpIsoLayer'), auto: $('tpIsoAuto'), feet: $('tpIsoFeet'), feetVal: $('tpIsoFeetVal'), noFx: $('tpIsoNoFx') };
     const els = new Map();
     const pend = new Map();
@@ -9807,7 +9831,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       listEl.innerHTML = '';
       const props = cfg().props.slice().sort((a, b) => (b.depth - a.depth) || (b.n - a.n));
       if (!props.length) { const e = document.createElement('div'); e.className = 'isoEmpty'; e.textContent = 'Nenhum Prop ainda. Use “+ Prop” ou “Biblioteca”.'; listEl.appendChild(e); return; }
-      props.forEach((p) => {
+      const groups = cfg().groups || [];
+      const groupIds = new Set(groups.map(g => g.id));
+      const makePropRow = (p) => {
         const row = document.createElement('div');
         row.className = 'isoRow' + (p.id === selId ? ' sel' : '') + (p.hidden ? ' off' : '');
         const th = document.createElement('div'); th.className = 'isoThumb';
@@ -9821,8 +9847,42 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         lk.addEventListener('click', (e) => { e.stopPropagation(); updateProp(p.id, { locked: !p.locked }); fillForm(); });
         row.append(th, nm, dp, eye, lk);
         row.addEventListener('click', () => select(p.id));
-        listEl.appendChild(row);
-      });
+        return row;
+      };
+      const renderSection = (id, title, items, group) => {
+        const wrap = document.createElement('section'); wrap.className = 'isoGroup';
+        const head = document.createElement('div'); head.className = 'isoGroupHead';
+        const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'isoGroupToggle';
+        const arrow = document.createElement('span'); arrow.textContent = collapsedGroups.has(id) ? '▸' : '▾';
+        const name = document.createElement('span'); name.className = 'isoGroupName'; name.textContent = title;
+        const count = document.createElement('span'); count.className = 'isoGroupCount'; count.textContent = String(items.length);
+        toggle.append(arrow, name, count);
+        toggle.addEventListener('click', () => { if (collapsedGroups.has(id)) collapsedGroups.delete(id); else collapsedGroups.add(id); renderList(); });
+        head.appendChild(toggle);
+        if (group) {
+          const rename = document.createElement('button'); rename.type = 'button'; rename.title = 'Renomear grupo'; rename.textContent = '✎';
+          rename.addEventListener('click', () => {
+            const next = prompt('Nome do grupo:', group.name);
+            if (next === null || !next.trim()) return;
+            group.name = next.trim().slice(0, 50); persistNow(); renderList(); fillForm();
+          });
+          const remove = document.createElement('button'); remove.type = 'button'; remove.title = 'Excluir grupo (os Props serão mantidos sem grupo)'; remove.textContent = '×';
+          remove.addEventListener('click', () => {
+            if (!confirm('Excluir o grupo "' + group.name + '"? Os Props serão mantidos e ficarão sem grupo.')) return;
+            cfg().props.forEach(p => { if (p.groupId === group.id) p.groupId = ''; });
+            cfg().groups = cfg().groups.filter(g => g.id !== group.id);
+            collapsedGroups.delete(id); persistNow(); renderList(); fillForm();
+          });
+          head.append(rename, remove);
+        }
+        wrap.appendChild(head);
+        const body = document.createElement('div'); body.className = 'isoGroupItems' + (collapsedGroups.has(id) ? ' collapsed' : '');
+        if (!items.length) { const empty = document.createElement('div'); empty.className = 'isoGroupEmpty'; empty.textContent = 'Nenhum Prop neste grupo.'; body.appendChild(empty); }
+        else items.forEach(p => body.appendChild(makePropRow(p)));
+        wrap.appendChild(body); listEl.appendChild(wrap);
+      };
+      groups.forEach(g => renderSection(g.id, g.name, props.filter(p => p.groupId === g.id), g));
+      renderSection('__ungrouped__', 'Sem grupo', props.filter(p => !groupIds.has(p.groupId)), null);
     }
     function renderPropStates(p) {
       f.states.innerHTML = '';
@@ -9863,6 +9923,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       if (!p) return;
       const set = (inp, v) => { if (String(inp.value) !== String(v) && document.activeElement !== inp) inp.value = v; };
       set(f.name, p.name); set(f.depth, p.depth); f.auto.checked = p.auto;
+      const validGroup = (cfg().groups || []).some(g => g.id === p.groupId) ? p.groupId : '';
+      f.group.innerHTML = '<option value="">Sem grupo</option>' + (cfg().groups || []).map(g => '<option value="' + g.id + '">' + g.name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') + '</option>').join('');
+      f.group.value = validGroup;
       renderPropStates(p);
       set(f.anchor, Math.round(p.ay * 100)); f.anchorVal.textContent = Math.round(p.ay * 100) + '%';
       set(f.vh, Math.round(p.vh)); set(f.vhNum, Math.round(p.vh));
@@ -9904,6 +9967,17 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       } catch (err) { alert('Erro ao adicionar estado: ' + err.message); }
     });
     f.name.addEventListener('input', () => upd({ name: f.name.value.trim() }));
+    f.group.addEventListener('change', () => upd({ groupId: f.group.value || '' }));
+    groupAddBtn.addEventListener('click', () => {
+      if (!isMaster()) return;
+      const name = prompt('Nome do novo grupo:');
+      if (name === null || !name.trim()) return;
+      if (cfg().groups.length >= 100) { alert('Limite de 100 grupos por cena.'); return; }
+      const id = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      cfg().groups.push({ id, name: name.trim().slice(0, 50) });
+      persistNow(); renderList(); fillForm();
+      if (selId) updateProp(selId, { groupId: id });
+    });
     f.depth.addEventListener('change', () => { upd({ depth: parseInt(f.depth.value, 10) || 0 }); fillForm(); });
     f.front.addEventListener('click', () => { const p = propById(selId); if (!p) return; const m = Math.max.apply(null, cfg().props.filter((x) => x.id !== p.id).map((x) => x.depth).concat([p.depth - 1])); upd({ depth: m + 1 }); fillForm(); });
     f.back.addEventListener('click', () => { const p = propById(selId); if (!p) return; const m = Math.min.apply(null, cfg().props.filter((x) => x.id !== p.id).map((x) => x.depth).concat([p.depth + 1])); upd({ depth: m - 1 }); fillForm(); });
