@@ -1255,14 +1255,15 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       overflow: hidden;
     }
     #libGrid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)) !important; }
-    #libMenu, #contextMenu, #boardContextMenu, #lightContextMenu {
+    #libMenu, #contextMenu, #boardContextMenu, #lightContextMenu, #topBar .ddMenu {
       max-width: calc(100vw - 16px);
-      max-height: calc(100dvh - 20px);
+      max-height: calc(100dvh - 84px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
       overflow-y: auto;
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
     }
-    #libMenu button, #contextMenu button, #boardContextMenu button, #lightContextMenu button {
+    #libMenu button, #contextMenu button, #boardContextMenu button, #lightContextMenu button,
+    #topBar .ddMenu button {
       min-height: 40px;
     }
 
