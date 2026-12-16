@@ -5529,6 +5529,73 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   boardWrap.addEventListener('pointerup', finishTokenBoxSelection, true);
   boardWrap.addEventListener('pointercancel', finishTokenBoxSelection, true);
 
+  // Seleção por área no celular: dois toques rápidos em espaço vazio e arrastar.
+  // O primeiro toque apenas arma o gesto; o segundo inicia a caixa de seleção.
+  let lastTouchSelectionTap = null;
+  let touchSelectionCandidate = null;
+  let touchSelectionPointerId = null;
+  const touchSelectionBlocked = e => {
+    const target = e.target instanceof Element ? e.target : e.target && e.target.parentElement;
+    if (target && target.closest('.token,.isoProp,.mapPiece,.light-marker,.portalNode,button,input,select,textarea,[role="button"]')) return true;
+    return document.body.classList.contains('iso-props-tool') ||
+      document.body.classList.contains('wall-editor-active') ||
+      document.body.classList.contains('fog-editor-active') ||
+      document.body.classList.contains('light-editor-active') ||
+      document.body.classList.contains('map-editor-active');
+  };
+  boardWrap.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch' || e.button !== 0 || currentTool !== 'select' || touchSelectionBlocked(e)) {
+      if (e.pointerType === 'touch') lastTouchSelectionTap = null;
+      return;
+    }
+    const now = Date.now();
+    const previous = lastTouchSelectionTap;
+    if (previous && now - previous.time <= 420 && Math.hypot(e.clientX - previous.x, e.clientY - previous.y) <= 36) {
+      lastTouchSelectionTap = null;
+      touchSelectionCandidate = null;
+      touchSelectionPointerId = e.pointerId;
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      tokenBoxSelecting = true;
+      tokenBoxStartX = e.clientX;
+      tokenBoxStartY = e.clientY;
+      tokenSelectionBox.style.display = 'block';
+      tokenSelectionBox.style.left = tokenBoxStartX + 'px';
+      tokenSelectionBox.style.top = tokenBoxStartY + 'px';
+      tokenSelectionBox.style.width = '0px';
+      tokenSelectionBox.style.height = '0px';
+      try { boardWrap.setPointerCapture(e.pointerId); } catch (_) {}
+      return;
+    }
+    lastTouchSelectionTap = null;
+    touchSelectionCandidate = { pointerId: e.pointerId, x: e.clientX, y: e.clientY };
+  }, true);
+  boardWrap.addEventListener('pointermove', e => {
+    if (touchSelectionCandidate && e.pointerId === touchSelectionCandidate.pointerId &&
+        Math.hypot(e.clientX - touchSelectionCandidate.x, e.clientY - touchSelectionCandidate.y) > 12) {
+      touchSelectionCandidate = null;
+    }
+  }, true);
+  boardWrap.addEventListener('pointerup', e => {
+    if (!touchSelectionCandidate || e.pointerId !== touchSelectionCandidate.pointerId) return;
+    const candidate = touchSelectionCandidate;
+    touchSelectionCandidate = null;
+    if (Math.hypot(e.clientX - candidate.x, e.clientY - candidate.y) <= 12) {
+      lastTouchSelectionTap = { x: candidate.x, y: candidate.y, time: Date.now() };
+    }
+  }, true);
+  const cancelTouchSelectionTap = e => {
+    if (touchSelectionCandidate && e.pointerId === touchSelectionCandidate.pointerId) touchSelectionCandidate = null;
+    if (touchSelectionPointerId === e.pointerId) touchSelectionPointerId = null;
+    if (e.pointerType === 'touch') lastTouchSelectionTap = null;
+  };
+  boardWrap.addEventListener('pointercancel', cancelTouchSelectionTap, true);
+  boardWrap.addEventListener('pointerup', e => {
+    if (touchSelectionPointerId === e.pointerId) touchSelectionPointerId = null;
+  }, true);
+
+
   function reorderLayers(dataMap, elMap) {
     const items = Array.from(dataMap.values()).sort((a, b) =>
       ((a.z || 0) - (b.z || 0)) || String(a.id).localeCompare(String(b.id)));
