@@ -1841,6 +1841,88 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     .lobbyBrand h1 { font-size:clamp(19px,5vw,26px) !important; letter-spacing:.1em !important; }
   }
 
+
+  /* Suas mesas: cards no mesmo padrão de Gerenciar sessões */
+  .roomList {
+    max-height:min(62vh,620px);
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-content:start;
+    gap:14px;
+    padding:2px 5px 8px 0;
+  }
+  .roomRow {
+    min-width:0;
+    min-height:190px;
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:14px;
+    padding:20px;
+    border:1px solid rgba(164,117,204,.22);
+    border-radius:3px;
+    background:linear-gradient(130deg,rgba(39,25,55,.55),rgba(14,10,24,.78));
+    transition:border-color .18s,background .18s,box-shadow .18s;
+  }
+  .roomRow:hover {
+    transform:none;
+    border-color:rgba(183,126,231,.48);
+    background:linear-gradient(130deg,rgba(52,32,72,.72),rgba(19,13,31,.9));
+    box-shadow:0 0 18px rgba(131,72,180,.1);
+  }
+  .roomRow::before { top:12px; bottom:12px; }
+  .roomIcon {
+    width:38px; height:38px;
+    border-radius:3px;
+    background:rgba(117,69,159,.2);
+    border:1px solid rgba(185,135,230,.3);
+  }
+  .roomInfo { width:100%; flex:1; }
+  .roomInfo .roomName {
+    font:600 15px "Consolas","Cascadia Mono","Courier New",monospace;
+    color:#eadcf7;
+    overflow-wrap:anywhere;
+  }
+  .roomInfo .roomMeta {
+    margin-top:10px;
+    font:10px "Consolas","Courier New",monospace;
+    color:#9c8bab;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+  }
+  .roomRole {
+    margin-left:0;
+    border-radius:3px;
+    padding:3px 7px;
+    text-transform:uppercase;
+    letter-spacing:.5px;
+    font-size:9px;
+  }
+  .roomActions {
+    width:100%;
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+    margin-top:auto;
+  }
+  .roomActions button {
+    width:100%;
+    min-width:0;
+    min-height:38px;
+    justify-content:center;
+    border-radius:3px !important;
+    font:10px "Consolas","Courier New",monospace;
+    letter-spacing:.2px;
+    text-transform:uppercase;
+  }
+  .roomActions button:only-child { grid-column:1/-1; }
+  @media (max-width:760px) {
+    .roomList { grid-template-columns:1fr; max-height:62vh; }
+    .roomRow { min-height:170px; }
+  }
+
 </style>
 </head>
 <body>
