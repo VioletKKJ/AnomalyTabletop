@@ -33,48 +33,118 @@
     overscroll-behavior: none; touch-action: none; overflow: hidden; }
   body { position: relative; }
 
-  /* Lobby renovado */
-  #lobbyOverlay { position: fixed; inset: 0; z-index: 90000; display: flex; align-items: center; justify-content: center;
-    padding: clamp(14px, 3vw, 36px); overflow-y: auto; background:
-    radial-gradient(ellipse at 12% 12%, rgba(125, 54, 178, .22), transparent 42%),
-    radial-gradient(ellipse at 88% 82%, rgba(54, 76, 130, .18), transparent 40%), #0b0c12; }
-  .lobbyCard { width: min(1040px, 100%); max-width: none; padding: clamp(20px, 3vw, 38px); border-radius: 26px;
-    border: 1px solid rgba(170, 133, 210, .22); background: linear-gradient(145deg, rgba(28, 29, 42, .97), rgba(17, 18, 27, .98));
-    box-shadow: 0 28px 90px rgba(0,0,0,.55), inset 0 1px rgba(255,255,255,.04); backdrop-filter: blur(18px); }
-  .lobbyHeader { display:flex; align-items:center; justify-content:space-between; gap:18px; padding-bottom:24px; border-bottom:1px solid rgba(255,255,255,.07); }
+  /* Lobby: terminal violeta com névoa */
+  #lobbyOverlay {
+    position:fixed; inset:0; z-index:90000; display:flex; align-items:center; justify-content:center;
+    padding:clamp(14px,3vw,36px); overflow-y:auto; isolation:isolate;
+    background:
+      radial-gradient(ellipse at 12% 12%,rgba(104,48,158,.2),transparent 42%),
+      radial-gradient(ellipse at 88% 82%,rgba(75,42,132,.18),transparent 44%),
+      #080610;
+  }
+  #lobbyOverlay::before, #lobbyOverlay::after {
+    content:""; position:fixed; inset:-12%; z-index:-1; pointer-events:none;
+    background:
+      radial-gradient(ellipse at 18% 56%,rgba(117,56,177,.22),transparent 34%),
+      radial-gradient(ellipse at 72% 32%,rgba(83,48,148,.2),transparent 38%),
+      radial-gradient(ellipse at 58% 88%,rgba(157,91,206,.13),transparent 36%);
+    filter:blur(54px); opacity:.85; transform:translate3d(-2%,1%,0) scale(1.04);
+    animation:lobbyVioletFog 24s ease-in-out infinite alternate;
+  }
+  #lobbyOverlay::after {
+    background:
+      radial-gradient(ellipse at 82% 68%,rgba(133,72,190,.16),transparent 31%),
+      radial-gradient(ellipse at 34% 18%,rgba(70,43,127,.2),transparent 38%);
+    filter:blur(72px); opacity:.65; animation-duration:32s; animation-direction:alternate-reverse;
+  }
+  .lobbyCard {
+    position:relative; z-index:1; width:min(1040px,100%); max-width:none;
+    padding:clamp(20px,3vw,38px); border-radius:15px;
+    border:1px solid rgba(174,123,224,.3);
+    background:linear-gradient(145deg,rgba(18,12,30,.94),rgba(10,8,19,.97));
+    box-shadow:0 28px 90px rgba(0,0,0,.62),0 0 45px rgba(106,53,160,.12),inset 0 1px rgba(236,216,255,.07);
+    backdrop-filter:blur(22px) saturate(1.18); -webkit-backdrop-filter:blur(22px) saturate(1.18);
+  }
+  .lobbyCard::before {
+    content:""; position:absolute; inset:7px; border:1px solid rgba(175,125,222,.08);
+    border-radius:10px; pointer-events:none;
+  }
+  .lobbyHeader {
+    display:flex; align-items:center; justify-content:space-between; gap:18px;
+    padding-bottom:24px; border-bottom:1px solid rgba(177,126,222,.18);
+  }
   .lobbyBrand { display:flex; align-items:center; gap:14px; min-width:0; }
   .lobbyBrandMark { width:82px; height:82px; display:grid; place-items:center; flex:none; }
   .lobbyBrandMark img { display:block; width:100%; height:100%; object-fit:contain; transform:scale(1.08); }
-  .lobbyBrand h1 { font-size:clamp(23px,3vw,32px); margin:0; font-weight:850; letter-spacing:1.5px;
-    background:linear-gradient(120deg,#f0d9ff,#ad70df 65%,#8f9fe8); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
-  .lobbyBrand .subtitle { color:var(--text-dim); font-size:13px; margin:5px 0 0; text-align:left; }
-  .lobbyWelcome { color:#d7c7e8; font-size:13px; text-align:right; }
+  .lobbyBrand h1 {
+    font-family:"Consolas","Cascadia Mono","Courier New",monospace;
+    font-size:clamp(23px,3vw,32px); margin:0; font-weight:800; letter-spacing:1.5px;
+    background:linear-gradient(120deg,#f1e3ff,#c18aef 65%,#9b82d5);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 0 10px rgba(166,105,222,.2));
+  }
+  .lobbyBrand .subtitle { color:#a997bd; font:12px "Consolas","Courier New",monospace; margin:6px 0 0; text-align:left; }
+  .lobbyWelcome { color:#c9b4df; font:12px "Consolas","Courier New",monospace; text-align:right; }
+  .lobbyWelcome::before { content:"[ "; color:#9d6dc6; }
+  .lobbyWelcome::after { content:" ]"; color:#9d6dc6; }
   .lobbyMain { display:grid; grid-template-columns:minmax(0,1fr) 270px; gap:24px; padding-top:26px; }
   .lobbySectionTitle { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
-  .lobbySectionTitle h2 { margin:0; font-size:17px; color:#f2edf8; }
-  .lobbySectionTitle span { color:var(--text-dim); font-size:11px; }
-  .roomList { max-height:min(52vh, 440px); overflow-y:auto; margin:0; padding:2px 5px 2px 0; display:flex; flex-direction:column; gap:10px; }
-  .roomRow { display:flex; align-items:center; gap:14px; padding:15px 16px; border:1px solid rgba(255,255,255,.075);
-    border-radius:15px; background:linear-gradient(120deg,rgba(39,40,56,.85),rgba(27,28,40,.8)); transition:transform .18s,border-color .18s,background .18s; }
-  .roomRow:hover { transform:translateY(-2px); border-color:rgba(174,112,226,.55); background:linear-gradient(120deg,rgba(53,43,70,.9),rgba(29,30,44,.9)); }
-  .roomIcon { width:42px; height:42px; display:grid; place-items:center; flex:none; border-radius:12px; color:#d8b7f2; background:rgba(157,78,223,.14); font-size:19px; }
+  .lobbySectionTitle h2 { margin:0; font:600 15px "Consolas","Cascadia Mono","Courier New",monospace; color:#e8d8f6; }
+  .lobbySectionTitle h2::before { content:"> "; color:#b17ae0; }
+  .lobbySectionTitle span { color:#88799c; font:10px "Consolas","Courier New",monospace; }
+  .roomList { max-height:min(52vh,440px); overflow-y:auto; margin:0; padding:2px 5px 2px 0; display:flex; flex-direction:column; gap:9px; }
+  .roomRow {
+    display:flex; align-items:center; gap:14px; padding:15px 16px;
+    border:1px solid rgba(164,117,204,.16); border-radius:8px;
+    background:linear-gradient(110deg,rgba(39,25,55,.72),rgba(19,14,30,.82));
+    transition:transform .18s,border-color .18s,background .18s,box-shadow .18s;
+  }
+  .roomRow:hover {
+    transform:translateY(-1px); border-color:rgba(183,126,231,.48);
+    background:linear-gradient(110deg,rgba(58,34,79,.78),rgba(25,17,39,.9));
+    box-shadow:0 0 18px rgba(131,72,180,.1);
+  }
+  .roomIcon {
+    width:42px; height:42px; display:grid; place-items:center; flex:none; border-radius:7px;
+    color:#d9b9f4; background:rgba(133,75,179,.17); border:1px solid rgba(176,123,220,.18); font-size:19px;
+  }
   .roomInfo { min-width:0; flex:1; }
-  .roomInfo .roomName { font-weight:700; font-size:14px; color:#f4eff8; overflow-wrap:anywhere; }
-  .roomInfo .roomMeta { font-size:11px; color:var(--text-dim); margin-top:5px; }
+  .roomInfo .roomName { font:700 13px "Consolas","Courier New",monospace; color:#eee2f8; overflow-wrap:anywhere; }
+  .roomInfo .roomMeta { font:10px "Consolas","Courier New",monospace; color:#9383a6; margin-top:6px; }
   .roomActions { display:flex; align-items:center; gap:7px; flex:none; }
   .roomActions button { min-height:36px; }
-  .roomRole { display:inline-flex; align-items:center; border-radius:30px; padding:3px 8px; margin-left:5px; font-size:10px; color:#d9c2ef; background:rgba(157,78,223,.15); }
-  .lobbyActions { display:flex; flex-direction:column; gap:10px; padding:17px; border:1px solid rgba(255,255,255,.07); border-radius:17px; background:rgba(10,11,18,.32); }
-  .lobbyActions .lobbyActionHint { color:var(--text-dim); font-size:11px; line-height:1.5; margin:2px 0 5px; }
+  .roomRole {
+    display:inline-flex; align-items:center; border-radius:4px; padding:3px 8px; margin-left:5px;
+    font:10px "Consolas","Courier New",monospace; color:#d9b9f4;
+    background:rgba(133,75,179,.18); border:1px solid rgba(176,123,220,.15);
+  }
+  .lobbyActions {
+    display:flex; flex-direction:column; gap:10px; padding:17px;
+    border:1px solid rgba(164,117,204,.2); border-radius:9px;
+    background:rgba(12,8,21,.55); box-shadow:inset 0 1px rgba(236,216,255,.035);
+  }
+  .lobbyActions .lobbyActionHint { color:#9c8bab; font:11px/1.55 "Consolas","Courier New",monospace; margin:2px 0 5px; }
   .lobbyActions button { width:100%; justify-content:center; min-height:42px; }
   .lobbyLogout { display:flex; justify-content:flex-end; margin-top:22px; }
-  .lobbyEmpty { text-align:center; color:var(--text-dim); padding:42px 18px; border:1px dashed rgba(255,255,255,.12); border-radius:16px; background:rgba(8,9,15,.2); }
-  .lobbyEmpty .emptyIcon { font-size:30px; margin-bottom:10px; opacity:.8; }
+  .lobbyEmpty {
+    text-align:center; color:#9b8baa; padding:42px 18px;
+    border:1px dashed rgba(173,124,211,.25); border-radius:9px;
+    background:rgba(9,6,16,.32); font:12px/1.6 "Consolas","Courier New",monospace;
+  }
+  .lobbyEmpty .emptyIcon { font-size:30px; margin-bottom:10px; opacity:.8; color:#b78bdb; }
   #deleteRoomOverlay { position:fixed; inset:0; z-index:100100; display:flex; align-items:center; justify-content:center; padding:16px;
-    background:rgba(5,6,10,.86); backdrop-filter:blur(10px); }
+    background:rgba(5,3,10,.88); backdrop-filter:blur(12px); }
   #deleteRoomOverlay .card { border-color:rgba(255,82,82,.3); box-shadow:0 20px 70px rgba(0,0,0,.65); }
   #deleteRoomOverlay h2 { color:#ffb2b2; }
   #deleteRoomError { min-height:18px; color:var(--danger); font-size:12px; margin:0 0 8px; }
+  @keyframes lobbyVioletFog {
+    0% { transform:translate3d(-2%,1%,0) scale(1.04); opacity:.62; }
+    50% { transform:translate3d(1%,-1.5%,0) scale(1.1); opacity:.9; }
+    100% { transform:translate3d(2%,1%,0) scale(1.06); opacity:.7; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    #lobbyOverlay::before,#lobbyOverlay::after { animation:none; }
+  }
   @media (max-width:760px) {
     #lobbyOverlay { align-items:flex-start; }
     .lobbyCard { margin:auto 0; }
