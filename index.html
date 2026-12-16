@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Anomaly VTT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 
 <!-- Cropper.js CSS & JS -->
@@ -100,17 +103,17 @@
   #lobbyOverlay::before, #lobbyOverlay::after {
     content:""; position:fixed; inset:-12%; z-index:-1; pointer-events:none;
     background:
-      radial-gradient(ellipse at 18% 56%,rgba(117,56,177,.22),transparent 34%),
-      radial-gradient(ellipse at 72% 32%,rgba(83,48,148,.2),transparent 38%),
-      radial-gradient(ellipse at 58% 88%,rgba(157,91,206,.13),transparent 36%);
-    filter:blur(54px); opacity:.85; transform:translate3d(-2%,1%,0) scale(1.04);
+      radial-gradient(ellipse at 18% 56%,rgba(137,67,205,.34),transparent 34%),
+      radial-gradient(ellipse at 72% 32%,rgba(104,63,184,.3),transparent 38%),
+      radial-gradient(ellipse at 58% 88%,rgba(177,105,226,.24),transparent 36%);
+    filter:blur(28px); opacity:1; transform:translate3d(-2%,1%,0) scale(1.04);
     animation:lobbyVioletFog 24s ease-in-out infinite alternate;
   }
   #lobbyOverlay::after {
     background:
-      radial-gradient(ellipse at 82% 68%,rgba(133,72,190,.16),transparent 31%),
-      radial-gradient(ellipse at 34% 18%,rgba(70,43,127,.2),transparent 38%);
-    filter:blur(72px); opacity:.65; animation-duration:32s; animation-direction:alternate-reverse;
+      radial-gradient(ellipse at 82% 68%,rgba(157,88,220,.27),transparent 31%),
+      radial-gradient(ellipse at 34% 18%,rgba(99,62,166,.28),transparent 38%);
+    filter:blur(40px); opacity:.88; animation-duration:32s; animation-direction:alternate-reverse;
   }
   .lobbyCard {
     position:relative; z-index:1; width:min(1040px,100%); max-width:none;
@@ -210,6 +213,73 @@
     .roomActions { width:100%; justify-content:flex-end; }
     .lobbyLogout { justify-content:stretch; }
     .lobbyLogout button { width:100%; }
+  }
+
+  /* Lobby: navegação em abas e identidade de terminal */
+  .lobbyBrand h1 {
+    font-family:"Silkscreen","Share Tech Mono","Consolas",monospace;
+    font-size:clamp(17px,2.25vw,25px); line-height:1.5; letter-spacing:1px;
+    font-weight:700; text-shadow:0 0 12px rgba(187,133,240,.32),2px 2px 0 rgba(89,48,132,.7);
+    filter:none;
+  }
+  .lobbyHeader { padding-bottom:18px; }
+  .lobbyTabs {
+    display:flex; align-items:center; gap:5px; margin:18px 0 0; padding:0 0 10px;
+    border-bottom:1px solid rgba(177,126,222,.2);
+  }
+  .lobbyTab {
+    position:relative; min-width:108px; min-height:38px; padding:0 17px;
+    border:1px solid transparent; border-radius:3px 3px 0 0;
+    background:transparent; color:#8f7aa6; box-shadow:none; transform:none;
+    font:12px "Share Tech Mono","Consolas",monospace; letter-spacing:1px;
+    text-transform:uppercase; cursor:pointer;
+  }
+  .lobbyTab::before { content:"[ "; color:#76578f; }
+  .lobbyTab::after { content:" ]"; color:#76578f; }
+  .lobbyTab:hover { color:#e8d7fa; background:rgba(116,68,158,.12); border-color:rgba(177,126,222,.15); transform:none; box-shadow:none; }
+  .lobbyTab.active {
+    color:#f0dcff; border-color:rgba(185,135,230,.38); border-bottom-color:#160e22;
+    background:linear-gradient(180deg,rgba(112,65,151,.25),rgba(48,28,68,.1));
+    box-shadow:0 -3px 14px rgba(148,91,196,.1),inset 0 1px rgba(224,193,255,.1);
+  }
+  .lobbyTab.active::before,.lobbyTab.active::after { color:#c18be8; }
+  .lobbyMain { display:block; padding-top:20px; min-height:220px; }
+  .lobbyTabPanel { display:none; min-width:0; }
+  .lobbyTabPanel.active { display:block; animation:lobbyPanelIn .2s ease-out; }
+  .lobbyTabPanel[hidden] { display:none !important; }
+  .lobbyCreateGrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+  .lobbyActionCard {
+    min-width:0; padding:20px; border:1px solid rgba(164,117,204,.22); border-radius:3px;
+    background:linear-gradient(130deg,rgba(39,25,55,.55),rgba(14,10,24,.72));
+  }
+  .lobbyActionCode { color:#a987c8; font:10px "Share Tech Mono",monospace; letter-spacing:1.2px; }
+  .lobbyActionCard h3 { margin:18px 0 7px; color:#eadcf7; font:16px "Share Tech Mono",monospace; text-transform:uppercase; }
+  .lobbyActionCard p { min-height:38px; margin:0 0 18px; color:#9c8bab; font:12px/1.6 "Share Tech Mono",monospace; }
+  .lobbyActionCard button { width:100%; justify-content:center; min-height:42px; }
+  .lobbyAccountCard {
+    display:flex; align-items:center; gap:16px; max-width:620px; padding:20px;
+    border:1px solid rgba(164,117,204,.22); border-radius:3px;
+    background:linear-gradient(120deg,rgba(39,25,55,.62),rgba(14,10,24,.72));
+  }
+  .lobbyAccountGlyph {
+    width:52px; height:52px; display:grid; place-items:center; flex:none;
+    border:1px solid rgba(185,135,230,.4); background:rgba(117,69,159,.2);
+    color:#d9b9f4; font:18px "Silkscreen",monospace;
+  }
+  .lobbyAccountDetails { display:flex; flex-direction:column; gap:5px; min-width:0; }
+  .lobbyAccountDetails span { color:#a987c8; font:9px "Share Tech Mono",monospace; letter-spacing:1.2px; }
+  .lobbyAccountDetails strong { color:#f0e4fb; font:17px "Share Tech Mono",monospace; overflow-wrap:anywhere; }
+  .lobbyAccountDetails small { color:#8f809e; font:11px "Share Tech Mono",monospace; }
+  .lobbyAccountActions { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+  .lobbyAccountActions button { min-width:150px; min-height:38px; border-radius:3px; font:11px "Share Tech Mono",monospace; text-transform:uppercase; }
+  @keyframes lobbyPanelIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }
+  @media (max-width:760px) {
+    .lobbyTab { min-width:0; flex:1; padding:0 8px; font-size:11px; }
+    .lobbyCreateGrid { grid-template-columns:1fr; }
+    .lobbyActionCard p { min-height:0; }
+    .lobbyAccountActions { flex-direction:column; }
+    .lobbyAccountActions button { width:100%; }
+    .lobbyBrand h1 { font-size:clamp(14px,4vw,20px); }
   }
 
   /* ===== Barra superior (redesenhada: mais limpa) ===== */
@@ -1669,29 +1739,52 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       <header class="lobbyHeader">
         <div class="lobbyBrand">
           <div class="lobbyBrandMark"><img src="assets/images/Nomy.png" alt="Nomy"></div>
-          <div>
-            <h1>ANOMALY VTT</h1>
-            <div class="subtitle">Seu espaço para criar histórias.</div>
-          </div>
+          <div><h1>ANOMALY VTT</h1></div>
         </div>
         <div class="lobbyWelcome" id="lobbyUserWelcome">Olá, Aventureiro</div>
       </header>
+      <nav class="lobbyTabs" role="tablist" aria-label="Navegação do lobby">
+        <button class="lobbyTab active" type="button" role="tab" aria-selected="true" data-lobby-tab="play">Jogar</button>
+        <button class="lobbyTab" type="button" role="tab" aria-selected="false" data-lobby-tab="create">Criar</button>
+        <button class="lobbyTab" type="button" role="tab" aria-selected="false" data-lobby-tab="account">Conta</button>
+      </nav>
       <main class="lobbyMain">
-        <section>
+        <section class="lobbyTabPanel active" role="tabpanel" data-lobby-panel="play">
           <div class="lobbySectionTitle"><h2>Suas mesas</h2><span>Campanhas e sessões</span></div>
           <div class="roomList" id="roomListContainer">
             <div class="lobbyEmpty"><div class="emptyIcon"><svg class="uiIcon" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-dasharray="3 4"/></svg></div>Carregando suas mesas...</div>
           </div>
         </section>
-        <aside class="lobbyActions">
-          <div class="lobbySectionTitle"><h2>Começar a jogar</h2></div>
-          <p class="lobbyActionHint">Crie uma nova campanha ou entre em uma mesa usando o código compartilhado pelo mestre.</p>
-          <button class="primary" id="btnOpenCreateRoom"><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Criar nova mesa</button>
-          <button id="btnOpenJoinRoom"><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg> Entrar com código</button>
-        </aside>
+        <section class="lobbyTabPanel" role="tabpanel" data-lobby-panel="create" hidden>
+          <div class="lobbySectionTitle"><h2>Gerenciar sessões</h2><span>Nova campanha ou acesso por código</span></div>
+          <div class="lobbyCreateGrid">
+            <article class="lobbyActionCard">
+              <div class="lobbyActionCode">01 // NEW SESSION</div>
+              <h3>Criar nova mesa</h3>
+              <p>Inicie uma campanha e convide seus jogadores.</p>
+              <button class="primary" id="btnOpenCreateRoom"><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Criar nova mesa</button>
+            </article>
+            <article class="lobbyActionCard">
+              <div class="lobbyActionCode">02 // JOIN SESSION</div>
+              <h3>Entrar em uma mesa</h3>
+              <p>Use o código de acesso compartilhado pelo mestre.</p>
+              <button id="btnOpenJoinRoom"><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg> Entrar com código</button>
+            </article>
+          </div>
+        </section>
+        <section class="lobbyTabPanel" role="tabpanel" data-lobby-panel="account" hidden>
+          <div class="lobbySectionTitle"><h2>Conta ativa</h2><span>Identidade da sessão</span></div>
+          <div class="lobbyAccountCard">
+            <div class="lobbyAccountGlyph">ID</div>
+            <div class="lobbyAccountDetails"><span>USUÁRIO AUTENTICADO</span><strong id="lobbyAccountName">Aventureiro</strong><small>Esta conta controla seu acesso às mesas.</small></div>
+          </div>
+          <div class="lobbyAccountActions">
+            <button type="button" id="btnLobbyPreferences">Configurações</button>
+            <button id="btnLobbyLogout" class="danger">Sair da conta</button>
+          </div>
+        </section>
       </main>
       <div class="terminalFooter" aria-hidden="true"><span>ROOT ACCESS // SESSION CONTROL</span><span>END OF TRANSMISSION</span></div>
-      <div class="lobbyLogout"><button id="btnLobbyLogout" class="danger">Sair da conta</button></div>
     </div>
   </div>
 
@@ -11128,6 +11221,25 @@ const Portals=(function(){
     loadLobbyRooms();
   });
 
+  // Navegação por abas do lobby
+  const lobbyTabs = Array.from(document.querySelectorAll('[data-lobby-tab]'));
+  const lobbyPanels = Array.from(document.querySelectorAll('[data-lobby-panel]'));
+  lobbyTabs.forEach(tab => tab.addEventListener('click', () => {
+    const target = tab.dataset.lobbyTab;
+    lobbyTabs.forEach(item => {
+      const active = item === tab;
+      item.classList.toggle('active', active);
+      item.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    lobbyPanels.forEach(panel => {
+      const active = panel.dataset.lobbyPanel === target;
+      panel.classList.toggle('active', active);
+      panel.hidden = !active;
+    });
+  }));
+  const lobbyPreferencesBtn = document.getElementById('btnLobbyPreferences');
+  if (lobbyPreferencesBtn) lobbyPreferencesBtn.addEventListener('click', () => preferencesOverlay.classList.remove('hidden'));
+
   btnOpenCreateRoom.addEventListener('click', () => { inpNewRoomName.value = ''; createRoomOverlay.classList.remove('hidden'); });
   btnCloseCreateRoom.addEventListener('click', () => createRoomOverlay.classList.add('hidden'));
 
@@ -11163,6 +11275,8 @@ const Portals=(function(){
     loginOverlay.classList.add('hidden');
     if (projectorMode) { await enterRoom(PROJECTOR_ROOM); return; }
     lobbyUserWelcome.textContent = `Olá, ${userRow.username || 'Aventureiro'}`;
+    const lobbyAccountName = document.getElementById('lobbyAccountName');
+    if (lobbyAccountName) lobbyAccountName.textContent = userRow.username || 'Aventureiro';
     lobbyOverlay.classList.remove('hidden');
     loadLobbyRooms();
   }
