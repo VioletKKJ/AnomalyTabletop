@@ -33,6 +33,61 @@
     overscroll-behavior: none; touch-action: none; overflow: hidden; }
   body { position: relative; }
 
+  
+  /* Camada de interface terminal */
+  .lobbyCard { border-radius:5px; padding-top:18px; }
+  .lobbyCard::before { inset:5px; border-radius:2px; border-color:rgba(177,126,222,.1); }
+  .terminalChrome {
+    display:flex; align-items:center; gap:14px; min-height:30px; margin-bottom:18px; padding:0 3px 12px;
+    border-bottom:1px solid rgba(176,123,220,.22);
+    color:#8f7aa6; font:10px "Consolas","Cascadia Mono","Courier New",monospace;
+    letter-spacing:1.1px; text-transform:uppercase;
+  }
+  .terminalLights { display:flex; gap:5px; flex:none; }
+  .terminalLights i { width:7px; height:7px; border-radius:50%; background:#704b91; box-shadow:0 0 7px rgba(153,91,202,.35); }
+  .terminalLights i:nth-child(2) { background:#9b72bd; }
+  .terminalLights i:nth-child(3) { background:#c39adf; }
+  .terminalPath { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .terminalState { display:flex; align-items:center; gap:7px; color:#b99acb; white-space:nowrap; }
+  .terminalState i { width:6px; height:6px; border-radius:50%; background:#a878d1; box-shadow:0 0 9px #a878d1; }
+  .lobbyBrand h1 { font-size:clamp(21px,2.7vw,29px); letter-spacing:1px; }
+  .lobbyBrand h1::before { content:"root@anomaly:~$ "; display:block; margin-bottom:7px; color:#9870b8; font:11px "Consolas","Courier New",monospace; letter-spacing:.7px; -webkit-text-fill-color:#9870b8; }
+  .lobbyBrand .subtitle { color:#9e8aaf; }
+  .lobbyWelcome { border:1px solid rgba(166,112,204,.2); background:rgba(76,43,101,.14); padding:8px 11px; border-radius:3px; }
+  .lobbyWelcome::before { content:"USER: "; color:#9d6dc6; }
+  .lobbyWelcome::after { content:""; }
+  .lobbySectionTitle h2 { text-transform:uppercase; letter-spacing:.7px; font-size:13px; }
+  .lobbySectionTitle h2::before { content:"[ "; }
+  .lobbySectionTitle h2::after { content:" ]"; color:#8e70a8; }
+  .lobbySectionTitle span { text-transform:uppercase; letter-spacing:.6px; }
+  .roomList { scrollbar-color:rgba(145,91,180,.55) rgba(14,9,22,.7); scrollbar-width:thin; }
+  .roomRow { border-radius:3px; padding:12px 13px; position:relative; }
+  .roomRow::before { content:""; position:absolute; left:0; top:9px; bottom:9px; width:2px; background:rgba(166,112,204,.45); opacity:.55; }
+  .roomRow:hover::before { opacity:1; box-shadow:0 0 8px rgba(177,126,222,.7); }
+  .roomIcon { border-radius:3px; }
+  .roomInfo .roomName::before { content:"> "; color:#a878d1; }
+  .roomInfo .roomMeta { letter-spacing:.25px; }
+  .lobbyActions { border-radius:3px; position:relative; }
+  .lobbyActions::before { content:"COMMANDS"; position:absolute; top:-8px; left:12px; padding:0 6px; background:#100b1a; color:#a987c8; font:9px "Consolas","Courier New",monospace; letter-spacing:1.3px; }
+  .lobbyActions button {
+    border-radius:3px !important; font-family:"Consolas","Cascadia Mono","Courier New",monospace;
+    letter-spacing:.25px; text-transform:uppercase; font-size:11px;
+  }
+  .lobbyActions button.primary::before { content:"[+] "; color:#e5c8ff; }
+  .lobbyActions #btnOpenJoinRoom::before { content:"[>] "; color:#c7a3e4; }
+  .lobbyLogout button { border-radius:3px !important; font-family:"Consolas","Courier New",monospace; text-transform:uppercase; font-size:10px; }
+  .terminalFooter {
+    display:flex; justify-content:space-between; gap:12px; margin-top:22px; padding-top:10px;
+    border-top:1px solid rgba(176,123,220,.14); color:#756583;
+    font:9px "Consolas","Courier New",monospace; letter-spacing:1px;
+  }
+  .lobbyEmpty { border-radius:3px; }
+  @media (max-width:760px) {
+    .terminalChrome { gap:9px; font-size:9px; }
+    .terminalState { font-size:8px; }
+    .terminalFooter { flex-direction:column; gap:5px; }
+  }
+
   /* Lobby: terminal violeta com névoa */
   #lobbyOverlay {
     position:fixed; inset:0; z-index:90000; display:flex; align-items:center; justify-content:center;
@@ -1610,6 +1665,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   <!-- Lobby principal -->
   <div id="lobbyOverlay" class="hidden">
     <div class="lobbyCard">
+      <div class="terminalChrome" aria-hidden="true"><span class="terminalLights"><i></i><i></i><i></i></span><span class="terminalPath">ANOMALY://GATEWAY/LOBBY</span><span class="terminalState"><i></i> SYSTEM ONLINE</span></div>
       <header class="lobbyHeader">
         <div class="lobbyBrand">
           <div class="lobbyBrandMark"><img src="assets/images/Nomy.png" alt="Nomy"></div>
@@ -1634,6 +1690,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
           <button id="btnOpenJoinRoom"><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg> Entrar com código</button>
         </aside>
       </main>
+      <div class="terminalFooter" aria-hidden="true"><span>ROOT ACCESS // SESSION CONTROL</span><span>END OF TRANSMISSION</span></div>
       <div class="lobbyLogout"><button id="btnLobbyLogout" class="danger">Sair da conta</button></div>
     </div>
   </div>
