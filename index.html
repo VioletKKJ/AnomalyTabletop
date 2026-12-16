@@ -11370,8 +11370,6 @@ const Portals=(function(){
       playBtn.className = 'primary';
       playBtn.textContent = 'Entrar na mesa';
       playBtn.addEventListener('click', () => enterRoom(r.room_id));
-      actions.appendChild(playBtn);
-
       if (r.user_role === 'mestre') {
         const deleteBtn = document.createElement('button');
         deleteBtn.className = 'danger';
@@ -11380,6 +11378,8 @@ const Portals=(function(){
         deleteBtn.addEventListener('click', () => openDeleteRoomDialog(r));
         actions.appendChild(deleteBtn);
       }
+
+      actions.appendChild(playBtn);
 
       row.append(icon, info, actions);
       roomListContainer.appendChild(row);
