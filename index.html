@@ -2804,6 +2804,21 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   let fogPolygonDraft = null;
   let fogPointsDraftGroup = null;
 
+  // A grade é uma janela móvel de 40.000 unidades do mundo, recentrada na câmera.
+  // Isso evita que o usuário alcance a borda visual da grade ao explorar o tabuleiro.
+  function updateGridBounds() {
+    if (!gridConfig.enabled || !gridLayer) return;
+    const size = Math.max(1, parseInt(gridConfig.size) || 64);
+    const stepY = gridConfig.type === 'isometric' ? size / 2 : size;
+    const c = cameraCenter();
+    const left = Math.floor((c.cx - 20000) / size) * size;
+    const top = Math.floor((c.cy - 20000) / stepY) * stepY;
+    gridLayer.style.left = left + 'px';
+    gridLayer.style.top = top + 'px';
+    // Mantém as linhas alinhadas às coordenadas do mundo enquanto a janela se desloca.
+    gridLayer.style.backgroundPosition = (((-left % size) + size) % size) + 'px ' + (((-top % stepY) + stepY) % stepY) + 'px';
+  }
+
   function drawGrid() {
     if (!gridConfig.enabled) { gridLayer.style.display = 'none'; return; }
     gridLayer.style.display = 'block';
@@ -2823,6 +2838,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     gridLayer.style.backgroundImage = svgDataUrl;
     gridLayer.style.backgroundRepeat = 'repeat';
     gridLayer.style.backgroundSize = gridConfig.type === 'square' ? `${size}px ${size}px` : `${size}px ${size/2}px`;
+    updateGridBounds();
   }
 
   if (gridBtn) {
@@ -4535,7 +4551,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   }
   requestAnimationFrame(lightingTick);
 
-  function applyZoom() { const zl = document.getElementById('zoomLabel'); if (zl) zl.textContent = Math.round(scale * 100) + '%'; board.style.transform = `scale(${scale})`; board.style.setProperty('--inv-zoom', String(1 / scale)); if (typeof renderRuler === 'function') renderRuler(); }
+  function applyZoom() { const zl = document.getElementById('zoomLabel'); if (zl) zl.textContent = Math.round(scale * 100) + '%'; board.style.transform = `scale(${scale})`; board.style.setProperty('--inv-zoom', String(1 / scale)); updateGridBounds(); if (typeof renderRuler === 'function') renderRuler(); }
 
   function applyElementSize(el, size, ar) {
     let w, h;
@@ -6313,6 +6329,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   function boardLocalStyle() {
     board.style.left = boardX + 'px';
     board.style.top = boardY + 'px';
+    updateGridBounds();
   }
 
   boardWrap.addEventListener('dragstart', (e) => e.preventDefault());
