@@ -10716,8 +10716,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
 
 function normalizePortals(raw){
  if(!Array.isArray(raw))return[];const ids=new Set(),out=[];
- raw.slice(0,60).forEach(r=>{if(!r||typeof r!=='object')return;const id=String(r.id||'');if(!/^[\\w-]{1,64}$/.test(id)||ids.has(id))return;ids.add(id);
- out.push({id,name:String(r.name||'Portal').slice(0,60)||'Portal',x:clampN(r.x,-1e6,1e6,0),y:clampN(r.y,-1e6,1e6,0),r:clampN(r.r,20,400,60),color:/^#[0-9a-f]{6}$/i.test(r.color||'')?r.color:'#00e5ff',group:String(r.group||'').slice(0,40),targets:Array.isArray(r.targets)?r.targets.map(String).filter(x=>/^[\\w-]{1,64}$/.test(x)).slice(0,60):[],bidirectional:r.bidirectional===true,cameraMode:['none','gm','owners','all'].includes(r.cameraMode)?r.cameraMode:'none'});});
+ raw.slice(0,60).forEach(r=>{if(!r||typeof r!=='object')return;const id=String(r.id||'');if(!/^[\w-]{1,64}$/.test(id)||ids.has(id))return;ids.add(id);
+ out.push({id,name:String(r.name||'Portal').slice(0,60)||'Portal',x:clampN(r.x,-1e6,1e6,0),y:clampN(r.y,-1e6,1e6,0),r:clampN(r.r,20,400,60),color:/^#[0-9a-f]{6}$/i.test(r.color||'')?r.color:'#00e5ff',group:String(r.group||'').slice(0,40),targets:Array.isArray(r.targets)?r.targets.map(String).filter(x=>/^[\w-]{1,64}$/.test(x)).slice(0,60):[],bidirectional:r.bidirectional===true,cameraMode:['none','gm','owners','all'].includes(r.cameraMode)?r.cameraMode:'none'});});
  const valid=new Set(out.map(p=>p.id));out.forEach(p=>p.targets=p.targets.filter(id=>id!==p.id&&valid.has(id)));return out;
 }
 const Portals=(function(){
@@ -10741,7 +10741,7 @@ const Portals=(function(){
  const b=items.reduce((a,x)=>({l:Math.min(a.l,x.tok.x),t:Math.min(a.t,x.tok.y),r:Math.max(a.r,x.tok.x+(x.el.offsetWidth||64)),b:Math.max(a.b,x.tok.y+(x.el.offsetHeight||64))}),{l:Infinity,t:Infinity,r:-Infinity,b:-Infinity}),dx=dest.x-(b.l+b.r)/2,dy=dest.y-(b.t+b.b)/2,old=items.map(x=>({x,tok:{x:x.tok.x,y:x.tok.y}}));
  items.forEach(x=>{x.tok.x=Math.round(x.tok.x+dx);x.tok.y=Math.round(x.tok.y+dy);upsertTokenEl(x.tok);});
  const results=await Promise.all(items.map(x=>sb.rpc('move_token',{p_user_id:currentUserId,p_token_id:x.tok.id,p_x:x.tok.x,p_y:x.tok.y})));
- if(results.some(r=>r.error)){old.forEach(o=>{o.x.tok.x=o.tok.x;o.x.tok.y=o.tok.y;upsertTokenEl(o.x.tok);});setStatus('Falha ao mover um ou mais tokens. Posições locais restauradas.');return;}
+ if(results.some(r=>r.error)){for(let i=0;i<old.length;i++){const o=old[i];o.x.tok.x=o.tok.x;o.x.tok.y=o.tok.y;upsertTokenEl(o.x.tok);if(!results[i].error)await sb.rpc('move_token',{p_user_id:currentUserId,p_token_id:o.x.tok.id,p_x:o.tok.x,p_y:o.tok.y});}setStatus('Falha ao mover um ou mais tokens. Posições restauradas.');return;}
  if(p.cameraMode==='gm'||p.cameraMode==='all')focusCamera(dest.x,dest.y);if(p.cameraMode==='all'||p.cameraMode==='owners'){const payload={...getCameraState(),cx:dest.x,cy:dest.y,live:false,mode:'portal'};if(p.cameraMode==='owners')payload.target_user_ids=Array.from(new Set(items.map(x=>x.tok.owner_id).filter(Boolean)));if(p.cameraMode==='all'||payload.target_user_ids.length)cameraChannel?.send({type:'broadcast',event:'camera',payload});}
  setStatus(items.length+' token(s) teletransportado(s) para '+dest.name+'.');}
  fName.addEventListener('input',()=>{const p=get(selId);if(!p)return;p.name=fName.value.trim().slice(0,60)||'Portal';const lb=nodeOf(p.id)?.querySelector('.pnLabel');if(lb)lb.textContent=p.name;renderList();save();});
