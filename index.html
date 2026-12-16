@@ -1662,6 +1662,163 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
 #portalForm input[type=text],#portalForm select{width:100%;padding:7px 9px;border-radius:8px;border:1px solid var(--panel-border);background:var(--bg);color:var(--text);font-size:12px;user-select:text}
 #portalForm select[multiple]{min-height:70px}#portalForm input[type=range]{width:100%;accent-color:var(--accent)}#portalForm .ptGrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}#portalForm .ptActions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}#portalStatus{font-size:11px;color:#d7c7e8;min-height:16px;margin-top:7px}
 
+
+  /* Refinamento do lobby: ocupar a tela e reduzir o aspecto de cards promocionais */
+  #lobbyOverlay {
+    align-items:stretch;
+    justify-content:center;
+    padding:clamp(16px,3.2vw,48px);
+    background:
+      radial-gradient(ellipse at 12% 14%,rgba(116,49,180,.24),transparent 34%),
+      radial-gradient(ellipse at 86% 78%,rgba(83,42,151,.22),transparent 36%),
+      #080610;
+  }
+  #lobbyOverlay::before, #lobbyOverlay::after {
+    inset:-3%;
+    background:
+      radial-gradient(ellipse at 18% 56%,rgba(155,75,225,.43),transparent 27%),
+      radial-gradient(ellipse at 72% 32%,rgba(120,72,210,.4),transparent 30%),
+      radial-gradient(ellipse at 58% 88%,rgba(190,112,238,.32),transparent 28%);
+    filter:blur(11px);
+    opacity:1;
+    transform:translate3d(-1%,1%,0) scale(1.02);
+  }
+  #lobbyOverlay::after {
+    background:
+      radial-gradient(ellipse at 82% 68%,rgba(173,91,232,.34),transparent 25%),
+      radial-gradient(ellipse at 34% 18%,rgba(120,74,190,.35),transparent 29%);
+    filter:blur(16px);
+    opacity:.92;
+  }
+  .lobbyCard {
+    width:min(1540px,100%);
+    min-height:min(84vh,980px);
+    max-width:none;
+    align-self:center;
+    display:flex;
+    flex-direction:column;
+    padding:clamp(24px,3vw,46px);
+    border-radius:5px;
+    border-color:rgba(174,123,224,.34);
+    background:rgba(10,8,17,.9);
+    box-shadow:0 24px 70px rgba(0,0,0,.48),0 0 34px rgba(106,53,160,.1);
+    backdrop-filter:blur(10px) saturate(1.08);
+    -webkit-backdrop-filter:blur(10px) saturate(1.08);
+  }
+  .lobbyCard::before { inset:8px; border-radius:2px; }
+  .lobbyHeader { padding-bottom:22px; }
+  .lobbyTabs {
+    gap:0;
+    margin-top:20px;
+    padding:0;
+    border-bottom:1px solid rgba(177,126,222,.25);
+  }
+  .lobbyTab {
+    min-width:140px;
+    min-height:46px;
+    border:0;
+    border-right:1px solid rgba(177,126,222,.12);
+    border-radius:0;
+    color:#9e91aa;
+    background:rgba(14,10,22,.28);
+    font-size:12px;
+    letter-spacing:1.4px;
+  }
+  .lobbyTab::before,.lobbyTab::after { content:none; }
+  .lobbyTab:hover {
+    color:#e9ddf3;
+    background:rgba(126,82,161,.12);
+    border-color:rgba(177,126,222,.12);
+  }
+  .lobbyTab.active {
+    color:#f2e7fc;
+    background:rgba(118,73,153,.17);
+    border:0;
+    border-bottom:2px solid #b17ae0;
+    box-shadow:none;
+  }
+  .lobbyMain {
+    flex:1;
+    min-height:0;
+    padding-top:clamp(24px,3vh,42px);
+    display:flex;
+    flex-direction:column;
+  }
+  .lobbyTabPanel { flex:1; }
+  .lobbyCreateGrid {
+    min-height:clamp(320px,43vh,560px);
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:18px;
+  }
+  .lobbyActionCard {
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-start;
+    min-height:100%;
+    padding:clamp(22px,2.4vw,36px);
+    border:1px solid rgba(164,117,204,.2);
+    border-radius:2px;
+    background:rgba(17,12,25,.72);
+    box-shadow:none;
+  }
+  .lobbyActionCode {
+    padding-bottom:14px;
+    border-bottom:1px solid rgba(164,117,204,.14);
+    color:#a991bb;
+    font-size:10px;
+    letter-spacing:1.5px;
+  }
+  .lobbyActionCard h3 {
+    margin:clamp(28px,4vh,48px) 0 10px;
+    font-size:clamp(17px,1.35vw,21px);
+    letter-spacing:.8px;
+  }
+  .lobbyActionCard p {
+    flex:1;
+    min-height:0;
+    max-width:560px;
+    margin-bottom:30px;
+    color:#a69aaf;
+    font-size:13px;
+    line-height:1.8;
+  }
+  .lobbyActionCard button {
+    min-height:48px;
+    border:1px solid rgba(180,139,211,.38) !important;
+    border-radius:2px !important;
+    background:rgba(100,62,132,.22) !important;
+    color:#e9d9f5 !important;
+    box-shadow:none !important;
+    font:12px "Share Tech Mono","Consolas",monospace !important;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    transition:background .18s,border-color .18s;
+  }
+  .lobbyActionCard button:hover {
+    transform:none !important;
+    background:rgba(133,83,170,.34) !important;
+    border-color:rgba(201,158,232,.68) !important;
+    box-shadow:0 0 18px rgba(147,91,185,.12) !important;
+  }
+  .lobbyActionCard button.primary {
+    background:rgba(123,72,158,.55) !important;
+    border-color:rgba(196,145,230,.55) !important;
+  }
+  .lobbyActionCard button.primary:hover { background:rgba(145,86,184,.68) !important; }
+  .lobbySectionTitle h2 { font-size:15px; letter-spacing:1px; }
+  .lobbyLogout { margin-top:auto; padding-top:24px; }
+  .terminalFooter { margin-top:24px; }
+  @media (max-width:760px) {
+    #lobbyOverlay { align-items:flex-start; padding:12px; }
+    .lobbyCard { width:100%; min-height:calc(100dvh - 24px); margin:auto 0; padding:20px; }
+    .lobbyMain { padding-top:20px; }
+    .lobbyCreateGrid { min-height:0; grid-template-columns:1fr; }
+    .lobbyActionCard { min-height:240px; }
+    .lobbyActionCard h3 { margin-top:24px; }
+    .lobbyActionCard p { flex:1; }
+    .lobbyTab { min-width:0; flex:1; }
+  }
+
 </style>
 </head>
 <body>
