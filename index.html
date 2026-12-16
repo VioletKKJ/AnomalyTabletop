@@ -1454,6 +1454,19 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     .roomStorageThumb { width: 58px; height: 52px; }
   }
 
+
+#portalLayer{position:absolute;inset:0;z-index:9990;pointer-events:none;display:none}body.portal-tool #portalLayer{display:block}
+.portalNode{position:absolute;border:2px solid var(--pc,#00e5ff);border-radius:50%;background:rgba(10,11,15,.36);box-shadow:0 0 18px var(--pc,#00e5ff),inset 0 0 14px var(--pc,#00e5ff);display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:grab;touch-action:none}
+.portalNode.sel{outline:2px dashed #fff;outline-offset:4px}.portalNode .pnLabel{color:#fff;font-size:12px;font-weight:700;text-shadow:0 1px 3px #000;white-space:nowrap;pointer-events:none}
+#portalPanel{position:fixed;right:72px;top:70px;width:320px;max-height:calc(100vh - 90px);overflow-y:auto;z-index:60003;padding:12px 14px;background:rgba(26,28,36,.97);border:1px solid var(--panel-border);border-radius:14px;backdrop-filter:blur(12px);box-shadow:0 10px 30px rgba(0,0,0,.55)}
+@media(max-width:700px){#portalPanel{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:55vh}}
+.ptHead{display:flex;align-items:center;gap:6px;margin-bottom:7px}.ptHead strong{flex:1;font-size:14px}.ptNote{font-size:11px;line-height:1.45;color:var(--text-dim);margin:0 0 8px}
+#portalList{display:flex;flex-direction:column;gap:5px;max-height:140px;overflow-y:auto}.ptRowItem{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:9px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.03);cursor:pointer;font-size:12px}.ptRowItem.sel{border-color:rgba(157,78,223,.75);background:rgba(157,78,223,.18)}
+.ptDot{width:11px;height:11px;border-radius:50%;flex:none}.ptRowItem .ptSub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-dim);font-size:10px}
+#portalForm .ptLabel{display:block;margin:9px 0 4px;font-size:10px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px}
+#portalForm input[type=text],#portalForm select{width:100%;padding:7px 9px;border-radius:8px;border:1px solid var(--panel-border);background:var(--bg);color:var(--text);font-size:12px;user-select:text}
+#portalForm select[multiple]{min-height:70px}#portalForm input[type=range]{width:100%;accent-color:var(--accent)}#portalForm .ptGrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}#portalForm .ptActions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}#portalStatus{font-size:11px;color:#d7c7e8;min-height:16px;margin-top:7px}
+
 </style>
 </head>
 <body>
@@ -1884,6 +1897,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     <button class="toolBtn editorToolBtn mestre-only" id="toolWallsBtn" title="Editar Paredes e Portas" aria-label="Editar Paredes e Portas"><svg class="uiIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4h16v16H4Z"/><path d="M4 12h16M12 4v8M8 12v8M16 12v8"/></svg></button>
     <button class="toolBtn editorToolBtn mestre-only" id="toolLightsBtn" title="Editar Iluminação" aria-label="Editar Iluminação"><svg class="uiIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4M8.5 14.5A7 7 0 1 1 15.5 14.5c-.9.8-1.5 1.7-1.5 2.5h-4c0-.8-.6-1.7-1.5-2.5Z"/><path d="M12 2v2M3.5 5.5 5 7M20.5 5.5 19 7"/></svg></button>
     <button class="toolBtn mestre-only hidden" id="toolPropsBtn" type="button" title="Props (modo isométrico)" aria-label="Props"></button>
+    <button class="toolBtn editorToolBtn mestre-only" id="portalToolBtn" type="button" title="Editar portais invisíveis" aria-label="Portais">◎</button>
     <button class="toolBtn" id="toolDrawBtn" data-tool="draw" title="Desenhar (Ctrl+Z desfaz)"><svg class="uiIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 16-.8 4.8L8 20l11-11-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/></svg></button>
     <button class="toolBtn" id="itemsBtn" type="button" title="Itens compartilhados" aria-label="Itens compartilhados"><svg class="uiIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span id="itemsBadge" class="hidden">0</span></button>
   </div>
@@ -1930,6 +1944,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       <svg id="wallsLayer"></svg>
       <div id="lightsEditLayer"></div>
       <svg id="rulerLayer"></svg>
+      <div id="portalLayer" aria-hidden="true"></div>
     </div>
   </div>
 
@@ -2263,6 +2278,17 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   </div>
 </div>
 <div id="isoLibOverlay" class="hidden mestre-only"><div class="card"><h2>Biblioteca</h2><p>Escolha uma imagem para criar um Prop. A imagem é reutilizada, sem novo upload.</p><div id="isoLibGrid"></div><div class="row"><button id="isoLibCancel" type="button">Cancelar</button></div></div></div>
+<div id="portalPanel" class="hidden mestre-only" role="dialog" aria-label="Editor de portais">
+<div class="ptHead"><strong>Editor de portais</strong><button id="portalAdd" type="button" class="primary">+ Novo ponto</button><button id="portalClose" type="button" aria-label="Fechar">×</button></div>
+<p class="ptNote">Clique em “Novo ponto” e depois no mapa para posicionar. Os marcadores só aparecem neste editor. Selecione tokens e use “Teletransportar” para confirmar a viagem.</p><div id="portalList"></div>
+<div id="portalForm" class="hidden"><label class="ptLabel" for="ptName">Nome</label><input type="text" id="ptName" maxlength="60">
+<div class="ptGrid"><div><label class="ptLabel" for="ptColor">Cor</label><input type="color" id="ptColor" value="#00e5ff"></div><div><label class="ptLabel" for="ptR">Raio <span id="ptRVal"></span></label><input type="range" id="ptR" min="20" max="400" step="2"></div></div>
+<label class="ptLabel" for="ptGroup">Grupo</label><input type="text" id="ptGroup" maxlength="40" placeholder="Ex.: Casa, porão, exterior">
+<label class="ptLabel" for="ptTargets">Destinos conectados (Ctrl/clique para vários)</label><select id="ptTargets" multiple></select>
+<label class="ptLabel" for="ptDirection">Direção das conexões</label><select id="ptDirection"><option value="oneway">Somente deste ponto para os destinos</option><option value="both">Mão dupla</option></select>
+<label class="ptLabel" for="ptDestination">Destino para o próximo teleporte</label><select id="ptDestination"></select>
+<label class="ptLabel" for="ptCam">Câmera após teleporte</label><select id="ptCam"><option value="none">Ninguém</option><option value="gm">Somente mestre</option><option value="owners">Jogadores donos dos tokens</option><option value="all">Mestre e jogadores</option></select>
+<div class="ptActions"><button id="ptTp" type="button" class="primary">Teletransportar tokens</button><button id="ptDel" type="button" class="danger">Apagar ponto</button></div></div><div id="portalStatus" role="status" aria-live="polite"></div></div>
 <div id="itemsPanel" class="hidden"><div class="ipHead"><strong>Itens compartilhados</strong><button id="itemsNew" class="primary mestre-only" type="button">+ Novo item</button><button id="itemsClose" type="button" title="Fechar" aria-label="Fechar">✕</button></div><div id="itemsError"></div><div id="itemsList"></div></div>
 <div id="itemEditOverlay" class="hidden mestre-only"><div class="card"><h2 id="itemEditTitle">Novo item</h2><label for="itemNameInp">Nome</label><input id="itemNameInp" type="text" maxlength="60" autocomplete="off" placeholder="Ex: Diário rasgado"><label for="itemDescInp">Descrição</label><textarea id="itemDescInp" maxlength="1500" placeholder="O que os jogadores percebem ao examinar o objeto"></textarea><label>Imagem</label><div id="itemPreview"></div><label class="btn">Escolher imagem<input type="file" id="itemFileInp" accept="image/png,image/jpeg,image/webp"></label><p style="margin:8px 0 0;font-size:11px;">PNG com fundo transparente fica melhor: a silhueta vira o volume do objeto no visualizador.</p><div id="itemEditError"></div><div class="row"><button id="itemCancelBtn" type="button">Cancelar</button><button id="itemSaveBtn" class="primary" type="button">Salvar</button></div></div></div>
 <div id="itemShareOverlay" class="hidden mestre-only"><div class="card"><h2>Enviar item</h2><p id="itemShareName"></p><label for="itemShareSel">Enviar para</label><select id="itemShareSel"></select><div id="itemShareError"></div><div class="row"><button id="itemShareCancel" type="button">Cancelar</button><button id="itemShareOk" class="primary" type="button">Enviar</button></div></div></div>
@@ -2916,6 +2942,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     g.dynFog = g.dynFog === true || g.dynFog === 'true';
     g.ambient = Math.min(0.95, Math.max(0, parseFloat(g.ambient) || 0)); // escuridão ambiente da cena (motor de luz)
     g.iso = normalizeIso(g.iso);
+    g.portals = normalizePortals(g.portals);
     g.waitScreen = g.waitScreen === true || g.waitScreen === 'true';
     g.waitMessage = String(g.waitMessage || 'Aguarde um momento...').slice(0, 240);
     return g;
@@ -2963,6 +2990,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     syncAmbientUI(); markLightingDirty();
     applyEnvironment(); syncEnvUI();
     Iso.sync();
+    if (typeof Portals !== 'undefined') Portals.sync();
     applyWaitScreen();
   }
 
@@ -6522,6 +6550,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
 
   function handleCameraMessage(payload) {
     if (currentRole === 'mestre' || !payload) return;
+    if (Array.isArray(payload.target_user_ids) && !payload.target_user_ids.map(String).includes(String(currentUserId))) return;
     if (projectorMode) projGotCamera = true;
     if (payload.live) {
       setCameraLocked(true);
@@ -10684,6 +10713,50 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     return { sync, clear, reset, closeTool, refreshUI, fillToken, onPatch, moveTokenDepth, getTokenDepth, setTokenShadow };
   })();
 
+
+function normalizePortals(raw){
+ if(!Array.isArray(raw))return[];const ids=new Set(),out=[];
+ raw.slice(0,60).forEach(r=>{if(!r||typeof r!=='object')return;const id=String(r.id||'');if(!/^[\\w-]{1,64}$/.test(id)||ids.has(id))return;ids.add(id);
+ out.push({id,name:String(r.name||'Portal').slice(0,60)||'Portal',x:clampN(r.x,-1e6,1e6,0),y:clampN(r.y,-1e6,1e6,0),r:clampN(r.r,20,400,60),color:/^#[0-9a-f]{6}$/i.test(r.color||'')?r.color:'#00e5ff',group:String(r.group||'').slice(0,40),targets:Array.isArray(r.targets)?r.targets.map(String).filter(x=>/^[\\w-]{1,64}$/.test(x)).slice(0,60):[],bidirectional:r.bidirectional===true,cameraMode:['none','gm','owners','all'].includes(r.cameraMode)?r.cameraMode:'none'});});
+ const valid=new Set(out.map(p=>p.id));out.forEach(p=>p.targets=p.targets.filter(id=>id!==p.id&&valid.has(id)));return out;
+}
+const Portals=(function(){
+ const $=id=>document.getElementById(id),layer=$('portalLayer'),btn=$('portalToolBtn'),panel=$('portalPanel'),list=$('portalList'),form=$('portalForm');
+ const fName=$('ptName'),fColor=$('ptColor'),fR=$('ptR'),fRVal=$('ptRVal'),fGroup=$('ptGroup'),fTargets=$('ptTargets'),fDirection=$('ptDirection'),fDestination=$('ptDestination'),fCam=$('ptCam'),fTp=$('ptTp'),fDel=$('ptDel'),addBtn=$('portalAdd'),closeBtn=$('portalClose'),status=$('portalStatus');
+ let on=false,placing=false,selId=null,deleteArmed=false;
+ const isMaster=()=>currentRole==='mestre',cfg=()=>{if(!Array.isArray(gridConfig.portals))gridConfig.portals=[];return gridConfig.portals;},get=id=>cfg().find(p=>p.id===id)||null,newId=()=>'pt'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),save=()=>{if(isMaster()&&currentSceneId)saveGrid();},nodeOf=id=>layer.querySelector('.portalNode[data-id="'+id+'"]'),setStatus=t=>{status.textContent=t||'';};
+ const selectedTokens=()=>{const ids=selectedTokenIds.size?Array.from(selectedTokenIds):(selectedEl&&selectedEl.classList.contains('token')?[selectedEl.dataset.id]:[]);return ids.map(id=>({tok:tokenData.get(id),el:tokenEls.get(id)})).filter(x=>x.tok&&x.el);};
+ function renderNodes(){layer.innerHTML='';if(!on)return;cfg().forEach(p=>{const d=document.createElement('div');d.className='portalNode'+(p.id===selId?' sel':'');d.dataset.id=p.id;d.style.left=(p.x-p.r)+'px';d.style.top=(p.y-p.r)+'px';d.style.width=d.style.height=(2*p.r)+'px';d.style.setProperty('--pc',p.color);const lb=document.createElement('span');lb.className='pnLabel';lb.textContent=p.name;d.appendChild(lb);
+ d.addEventListener('pointerdown',e=>{if(!on||!isMaster()||e.button===2)return;e.stopPropagation();e.preventDefault();select(p.id);const st={pid:e.pointerId,x:e.clientX,y:e.clientY,px:p.x,py:p.y,moved:false};try{d.setPointerCapture(e.pointerId)}catch(_){}
+ const move=ev=>{if(ev.pointerId!==st.pid)return;if(!st.moved&&Math.abs(ev.clientX-st.x)+Math.abs(ev.clientY-st.y)<4)return;st.moved=true;p.x=Math.round(st.px+(ev.clientX-st.x)/scale);p.y=Math.round(st.py+(ev.clientY-st.y)/scale);d.style.left=(p.x-p.r)+'px';d.style.top=(p.y-p.r)+'px';};
+ const end=ev=>{if(ev.pointerId!==st.pid)return;d.removeEventListener('pointermove',move);d.removeEventListener('pointerup',end);d.removeEventListener('pointercancel',end);if(st.moved)save();};d.addEventListener('pointermove',move);d.addEventListener('pointerup',end);d.addEventListener('pointercancel',end);});layer.appendChild(d);});}
+ function renderList(){list.innerHTML='';if(!cfg().length){const e=document.createElement('div');e.className='ptNote';e.textContent='Nenhum ponto criado ainda.';list.appendChild(e);return;}const groups=new Map();cfg().forEach(p=>{const k=p.group||'Sem grupo';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p);});groups.forEach((items,g)=>{const h=document.createElement('div');h.className='ptNote';h.style.margin='7px 0 2px';h.style.fontWeight='700';h.textContent=g;list.appendChild(h);items.forEach(p=>{const row=document.createElement('div');row.className='ptRowItem'+(p.id===selId?' sel':'');const dot=document.createElement('span');dot.className='ptDot';dot.style.background=p.color;const nm=document.createElement('span');nm.textContent=p.name;nm.style.flex='none';const sub=document.createElement('span');sub.className='ptSub';sub.textContent=p.targets.length+' destino(s)';row.append(dot,nm,sub);row.addEventListener('click',()=>select(p.id));list.appendChild(row);});});}
+ function fillForm(){const p=get(selId);form.classList.toggle('hidden',!p);if(!p)return;fName.value=p.name;fColor.value=p.color;fR.value=p.r;fRVal.textContent=Math.round(p.r)+' px';fGroup.value=p.group||'';fDirection.value=p.bidirectional?'both':'oneway';fCam.value=p.cameraMode||'none';fTargets.innerHTML='';cfg().filter(o=>o.id!==p.id).forEach(o=>{const op=document.createElement('option');op.value=o.id;op.textContent=(o.group?o.group+' / ':'')+o.name;op.selected=p.targets.includes(o.id);fTargets.appendChild(op);});fDestination.innerHTML='';p.targets.forEach(id=>{const o=get(id);if(o){const op=document.createElement('option');op.value=id;op.textContent=o.name;fDestination.appendChild(op);}});fTp.disabled=!p.targets.length;fDel.textContent='Apagar ponto';deleteArmed=false;}
+ function select(id){selId=id;renderNodes();renderList();fillForm();setStatus('Ponto selecionado.');}
+ function createAt(cx,cy){if(!on||!placing||!isMaster()||!currentSceneId)return;if(cfg().length>=60){setStatus('Limite de 60 pontos por cena atingido.');placing=false;return;}const p={id:newId(),name:'Portal '+(cfg().length+1),x:Math.round((cx-boardX)/scale),y:Math.round((cy-boardY)/scale),r:60,color:['#00e5ff','#ff8a00','#b565d8','#7cff6b','#ff5ca8'][cfg().length%5],group:'',targets:[],bidirectional:false,cameraMode:'none'};cfg().push(p);placing=false;addBtn.classList.remove('active');select(p.id);save();setStatus('Ponto criado. Arraste para ajustar a posição.');}
+ boardWrap.addEventListener('pointerdown',e=>{if(!on||!placing||!isMaster())return;if(e.target.closest('.token,.portalNode,button,input,select,textarea'))return;e.preventDefault();e.stopPropagation();createAt(e.clientX,e.clientY);},true);
+ function updateLinks(){const p=get(selId);if(!p)return;const old=p.targets.slice(),targets=Array.from(fTargets.selectedOptions).map(o=>o.value);if(p.bidirectional)old.forEach(id=>{const q=get(id);if(q)q.targets=q.targets.filter(x=>x!==p.id);});p.targets=targets;p.bidirectional=fDirection.value==='both';if(p.bidirectional)targets.forEach(id=>{const q=get(id);if(q&&!q.targets.includes(p.id))q.targets.push(p.id);});renderList();renderNodes();fillForm();save();}
+ function focusCamera(x,y){const r=boardWrap.getBoundingClientRect();boardX=r.width/2-x*scale;boardY=r.height/2-y*scale;boardLocalStyle();}
+ async function teleport(){const p=get(selId),dest=get(fDestination.value);if(!p||!dest){setStatus('Escolha um destino conectado.');return;}const items=selectedTokens();if(!items.length){setStatus('Selecione um ou mais tokens antes de teletransportar.');return;}
+ const b=items.reduce((a,x)=>({l:Math.min(a.l,x.tok.x),t:Math.min(a.t,x.tok.y),r:Math.max(a.r,x.tok.x+(x.el.offsetWidth||64)),b:Math.max(a.b,x.tok.y+(x.el.offsetHeight||64))}),{l:Infinity,t:Infinity,r:-Infinity,b:-Infinity}),dx=dest.x-(b.l+b.r)/2,dy=dest.y-(b.t+b.b)/2,old=items.map(x=>({x,tok:{x:x.tok.x,y:x.tok.y}}));
+ items.forEach(x=>{x.tok.x=Math.round(x.tok.x+dx);x.tok.y=Math.round(x.tok.y+dy);upsertTokenEl(x.tok);});
+ const results=await Promise.all(items.map(x=>sb.rpc('move_token',{p_user_id:currentUserId,p_token_id:x.tok.id,p_x:x.tok.x,p_y:x.tok.y})));
+ if(results.some(r=>r.error)){old.forEach(o=>{o.x.tok.x=o.tok.x;o.x.tok.y=o.tok.y;upsertTokenEl(o.x.tok);});setStatus('Falha ao mover um ou mais tokens. Posições locais restauradas.');return;}
+ if(p.cameraMode==='gm')focusCamera(dest.x,dest.y);else if(p.cameraMode==='all'||p.cameraMode==='owners'){const payload={...getCameraState(),cx:dest.x,cy:dest.y,live:false,mode:'portal'};if(p.cameraMode==='owners')payload.target_user_ids=Array.from(new Set(items.map(x=>x.tok.owner_id).filter(Boolean)));if(p.cameraMode==='all'||payload.target_user_ids.length)cameraChannel?.send({type:'broadcast',event:'camera',payload});}
+ setStatus(items.length+' token(s) teletransportado(s) para '+dest.name+'.');}
+ fName.addEventListener('input',()=>{const p=get(selId);if(!p)return;p.name=fName.value.trim().slice(0,60)||'Portal';const lb=nodeOf(p.id)?.querySelector('.pnLabel');if(lb)lb.textContent=p.name;renderList();save();});
+ fColor.addEventListener('input',()=>{const p=get(selId);if(!p)return;p.color=fColor.value;nodeOf(p.id)?.style.setProperty('--pc',p.color);renderList();save();});
+ fR.addEventListener('input',()=>{const p=get(selId);if(!p)return;p.r=Number(fR.value)||60;fRVal.textContent=Math.round(p.r)+' px';const n=nodeOf(p.id);if(n){n.style.width=n.style.height=(2*p.r)+'px';n.style.left=(p.x-p.r)+'px';n.style.top=(p.y-p.r)+'px';}save();});
+ fGroup.addEventListener('change',()=>{const p=get(selId);if(p){p.group=fGroup.value.trim().slice(0,40);renderList();save();}});
+ fTargets.addEventListener('change',updateLinks);fDirection.addEventListener('change',updateLinks);fCam.addEventListener('change',()=>{const p=get(selId);if(p){p.cameraMode=fCam.value;save();}});fTp.addEventListener('click',teleport);
+ fDel.addEventListener('click',()=>{const p=get(selId);if(!p)return;if(!deleteArmed){deleteArmed=true;fDel.textContent='Confirmar exclusão';setStatus('Clique novamente para apagar este ponto.');return;}cfg().forEach(o=>o.targets=o.targets.filter(id=>id!==p.id));gridConfig.portals=cfg().filter(o=>o.id!==p.id);selId=null;renderNodes();renderList();fillForm();save();setStatus('Ponto apagado.');});
+ addBtn.addEventListener('click',()=>{if(!isMaster()||!currentSceneId)return;placing=!placing;addBtn.classList.toggle('active',placing);setStatus(placing?'Clique em uma posição vazia do mapa para criar o ponto.':'Criação de ponto cancelada.');});
+ function openTool(){if(!isMaster()||on)return;['closeFogEditorBtn','closeWallEditorBtn','closeLightEditorBtn','closeMapEditorBtn'].forEach((id,i)=>{const cls=['fog-editor-active','wall-editor-active','light-editor-active','map-editor-active'][i];if(document.body.classList.contains(cls))document.getElementById(id)?.click();});if(currentTool!=='select')toolSelectBtn.click();on=true;document.body.classList.add('portal-tool');btn.classList.add('active');panel.classList.remove('hidden');renderNodes();renderList();fillForm();}
+ function closeTool(){if(!on)return;on=false;placing=false;selId=null;document.body.classList.remove('portal-tool');btn.classList.remove('active');panel.classList.add('hidden');layer.innerHTML='';addBtn.classList.remove('active');}
+ btn.addEventListener('click',()=>on?closeTool():openTool());closeBtn.addEventListener('click',closeTool);['toolSelectBtn','toolMoveBtn','toolRulerBtn','toolDrawBtn','toolFogBtn','toolWallsBtn','toolLightsBtn','openMapEditorBtn'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>{if(on)closeTool();}));
+ function sync(){if(on){renderNodes();renderList();fillForm();}else layer.innerHTML='';}function reset(){closeTool();}return{sync,reset,closeTool};
+})();
+
   function setupRoomSyncChannel(roomId) {
     if (roomSyncChannel) sb.removeChannel(roomSyncChannel);
     clearRealtimeChannelState('room');
@@ -10890,6 +10963,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     cancelAllRealtimeRecovery();
     Media.reset();
     Iso.reset();
+    Portals.reset();
     currentRoomId = null;
     currentSceneId = null;
     currentRole = null;
