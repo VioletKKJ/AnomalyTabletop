@@ -1872,6 +1872,11 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
           <span style="font-size:12px;color:var(--text-dim)">Personalize a cor de destaque da interface.</span>
         </div>
         <button id="themeColorReset" type="button" style="margin-top:8px">Restaurar cor padrão</button>
+        <label style="display:flex;align-items:center;gap:10px;margin-top:16px;cursor:pointer">
+          <input id="uiHoverSoundsInput" type="checkbox" style="width:16px;height:16px;accent-color:var(--accent)">
+          <span>Sons ao passar pelos botões</span>
+        </label>
+        <p style="font-size:11px;color:var(--text-dim);margin:5px 0 0 26px">Reproduz pequenos sinais eletrônicos ao apontar para botões e abas. Os sons são gerados pelo navegador e não baixam arquivos.</p>
       </section>
       <section style="margin:18px 0 0;padding-top:14px;border-top:1px solid var(--panel-border)">
         <h3 style="margin:0 0 12px;font-size:14px;color:var(--accent)">Configurações técnicas</h3>
@@ -2899,6 +2904,64 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       try { localStorage.setItem('tabletop_reduce_animations', reduceAnimations ? '1' : '0'); } catch (_) {}
     });
   }
+  // Sons leves de interface: sintetizados localmente, sem arquivos ou downloads.
+  const uiHoverSoundsInput = document.getElementById('uiHoverSoundsInput');
+  let uiHoverSoundsEnabled = true;
+  let uiHoverAudioContext = null;
+  let uiHoverLastPlayedAt = 0;
+  try { uiHoverSoundsEnabled = localStorage.getItem('tabletop_ui_hover_sounds') !== '0'; } catch (_) {}
+  if (uiHoverSoundsInput) {
+    uiHoverSoundsInput.checked = uiHoverSoundsEnabled;
+    uiHoverSoundsInput.addEventListener('change', () => {
+      uiHoverSoundsEnabled = uiHoverSoundsInput.checked;
+      try { localStorage.setItem('tabletop_ui_hover_sounds', uiHoverSoundsEnabled ? '1' : '0'); } catch (_) {}
+    });
+  }
+  function playUiHoverSound() {
+    if (!uiHoverSoundsEnabled) return;
+    const now = performance.now();
+    if (now - uiHoverLastPlayedAt < 65) return;
+    uiHoverLastPlayedAt = now;
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!uiHoverAudioContext) uiHoverAudioContext = new AudioContextClass();
+      const ctx = uiHoverAudioContext;
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const start = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const overtone = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const overtoneGain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(590, start);
+      osc.frequency.exponentialRampToValueAtTime(790, start + 0.055);
+      overtone.type = 'sine';
+      overtone.frequency.setValueAtTime(1180, start);
+      overtone.frequency.exponentialRampToValueAtTime(1580, start + 0.055);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.045, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.085);
+      overtoneGain.gain.setValueAtTime(0.0001, start);
+      overtoneGain.gain.exponentialRampToValueAtTime(0.009, start + 0.012);
+      overtoneGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.065);
+      osc.connect(gain); gain.connect(ctx.destination);
+      overtone.connect(overtoneGain); overtoneGain.connect(ctx.destination);
+      osc.start(start); overtone.start(start);
+      osc.stop(start + 0.09); overtone.stop(start + 0.07);
+      osc.onended = () => { osc.disconnect(); gain.disconnect(); };
+      overtone.onended = () => { overtone.disconnect(); overtoneGain.disconnect(); };
+    } catch (_) {}
+  }
+  document.addEventListener('pointerover', (event) => {
+    if (event.pointerType === 'touch') return;
+    const target = event.target && event.target.closest
+      ? event.target.closest('button, [role="button"], .lobbyTab, a[href], input[type="button"], input[type="submit"]')
+      : null;
+    if (!target || (event.relatedTarget && target.contains(event.relatedTarget))) return;
+    playUiHoverSound();
+  }, true);
+
   const restoreAllPreferencesBtn = document.getElementById('restoreAllPreferencesBtn');
   if (restoreAllPreferencesBtn) restoreAllPreferencesBtn.addEventListener('click', () => {
     applyThemeColor(defaultThemeColor);
@@ -2912,7 +2975,10 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       localStorage.removeItem('tabletop_theme_color');
       localStorage.removeItem('tabletop_zoom_sensitivity');
       localStorage.removeItem('tabletop_reduce_animations');
+      localStorage.removeItem('tabletop_ui_hover_sounds');
     } catch (_) {}
+    uiHoverSoundsEnabled = true;
+    if (uiHoverSoundsInput) uiHoverSoundsInput.checked = true;
   });
 
   const loginOverlay = document.getElementById('loginOverlay');
