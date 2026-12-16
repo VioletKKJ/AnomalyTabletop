@@ -2920,7 +2920,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   function playUiHoverSound() {
     if (!uiHoverSoundsEnabled) return;
     const now = performance.now();
-    if (now - uiHoverLastPlayedAt < 65) return;
+    if (now - uiHoverLastPlayedAt < 75) return;
     uiHoverLastPlayedAt = now;
     try {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -2929,28 +2929,52 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       const ctx = uiHoverAudioContext;
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       const start = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const overtone = ctx.createOscillator();
-      const gain = ctx.createGain();
-      const overtoneGain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(590, start);
-      osc.frequency.exponentialRampToValueAtTime(790, start + 0.055);
-      overtone.type = 'sine';
-      overtone.frequency.setValueAtTime(1180, start);
-      overtone.frequency.exponentialRampToValueAtTime(1580, start + 0.055);
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.045, start + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.085);
-      overtoneGain.gain.setValueAtTime(0.0001, start);
-      overtoneGain.gain.exponentialRampToValueAtTime(0.009, start + 0.012);
-      overtoneGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.065);
-      osc.connect(gain); gain.connect(ctx.destination);
-      overtone.connect(overtoneGain); overtoneGain.connect(ctx.destination);
-      osc.start(start); overtone.start(start);
-      osc.stop(start + 0.09); overtone.stop(start + 0.07);
-      osc.onended = () => { osc.disconnect(); gain.disconnect(); };
-      overtone.onended = () => { overtone.disconnect(); overtoneGain.disconnect(); };
+
+      // Pequeno "clack" mecânico: ruído filtrado + batida grave curta.
+      const length = Math.max(1, Math.floor(ctx.sampleRate * 0.038));
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i++) {
+        const fade = Math.pow(1 - i / length, 2.8);
+        data[i] = (Math.random() * 2 - 1) * fade;
+      }
+      const click = ctx.createBufferSource();
+      const highpass = ctx.createBiquadFilter();
+      const body = ctx.createBiquadFilter();
+      const clickGain = ctx.createGain();
+      click.buffer = buffer;
+      highpass.type = 'highpass';
+      highpass.frequency.setValueAtTime(850, start);
+      body.type = 'peaking';
+      body.frequency.setValueAtTime(2100, start);
+      body.Q.setValueAtTime(0.8, start);
+      body.gain.setValueAtTime(3, start);
+      clickGain.gain.setValueAtTime(0.0001, start);
+      clickGain.gain.exponentialRampToValueAtTime(0.12, start + 0.002);
+      clickGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.038);
+      click.connect(highpass);
+      highpass.connect(body);
+      body.connect(clickGain);
+      clickGain.connect(ctx.destination);
+      click.start(start);
+      click.stop(start + 0.04);
+      click.onended = () => {
+        click.disconnect(); highpass.disconnect(); body.disconnect(); clickGain.disconnect();
+      };
+
+      const thump = ctx.createOscillator();
+      const thumpGain = ctx.createGain();
+      thump.type = 'triangle';
+      thump.frequency.setValueAtTime(175, start);
+      thump.frequency.exponentialRampToValueAtTime(95, start + 0.022);
+      thumpGain.gain.setValueAtTime(0.0001, start);
+      thumpGain.gain.exponentialRampToValueAtTime(0.022, start + 0.002);
+      thumpGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.026);
+      thump.connect(thumpGain);
+      thumpGain.connect(ctx.destination);
+      thump.start(start);
+      thump.stop(start + 0.028);
+      thump.onended = () => { thump.disconnect(); thumpGain.disconnect(); };
     } catch (_) {}
   }
   document.addEventListener('pointerover', (event) => {
