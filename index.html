@@ -6,7 +6,7 @@
 <title>Anomaly VTT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Silkscreen:wght@700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 
 <!-- Cropper.js CSS & JS -->
@@ -1817,6 +1817,28 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     .lobbyActionCard h3 { margin-top:24px; }
     .lobbyActionCard p { flex:1; }
     .lobbyTab { min-width:0; flex:1; }
+  }
+
+
+  /* Tipografia mais sóbria para a marca do lobby */
+  .lobbyBrand h1 {
+    font-family:"IBM Plex Mono","Consolas",monospace !important;
+    font-size:clamp(23px,2.8vw,31px) !important;
+    font-weight:700 !important;
+    letter-spacing:.16em !important;
+    line-height:1.15 !important;
+    text-transform:uppercase;
+    -webkit-text-fill-color:#e6d4f4 !important;
+    color:#e6d4f4 !important;
+    text-shadow:0 0 12px rgba(174,119,214,.18) !important;
+  }
+  .lobbyBrand h1::before {
+    font-family:"IBM Plex Mono","Consolas",monospace !important;
+    font-weight:500 !important;
+    letter-spacing:.04em !important;
+  }
+  @media (max-width:760px) {
+    .lobbyBrand h1 { font-size:clamp(19px,5vw,26px) !important; letter-spacing:.1em !important; }
   }
 
 </style>
