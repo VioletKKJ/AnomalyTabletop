@@ -5410,16 +5410,25 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     tokenQuickActions.style.display = 'none';
   }
   function updateTokenQuickActionsPosition() {
-    if (currentRole !== 'mestre' ||
-        selectedTokenIds.size || !selectedEl || !selectedEl.classList.contains('token') ||
-        !selectedEl.isConnected || selectedEl.classList.contains('locked') ||
+    const selectedItems = selectedTokenIds.size
+      ? Array.from(selectedTokenIds).map(id => tokenEls.get(id)).filter(el => el && el.isConnected && !el.classList.contains('locked'))
+      : (selectedEl && selectedEl.classList.contains('token') && selectedEl.isConnected && !selectedEl.classList.contains('locked') ? [selectedEl] : []);
+    if (currentRole !== 'mestre' || !selectedItems.length ||
         currentTool !== 'select' || document.body.classList.contains('iso-props-tool') ||
         contextMenu.classList.contains('open')) {
       hideTokenQuickActions();
       return;
     }
-    const rect = selectedEl.getBoundingClientRect();
-    if (!rect.width || !rect.height) { hideTokenQuickActions(); return; }
+    const rect = selectedItems.reduce((bounds, el) => {
+      const r = el.getBoundingClientRect();
+      return {
+        left: Math.min(bounds.left, r.left),
+        top: Math.min(bounds.top, r.top),
+        right: Math.max(bounds.right, r.right),
+        bottom: Math.max(bounds.bottom, r.bottom)
+      };
+    }, { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity });
+    if (!(rect.right > rect.left && rect.bottom > rect.top)) { hideTokenQuickActions(); return; }
     const wasHidden = tokenQuickActions.style.display === 'none';
     tokenQuickActions.style.display = 'flex';
     const size = tokenQuickActions.offsetWidth || 34;
@@ -5438,23 +5447,27 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   tokenQuickActions.addEventListener('pointerdown', e => e.stopPropagation());
   tokenQuickActions.addEventListener('click', async e => {
     const button = e.target.closest('button[data-action]');
-    if (!button || !selectedEl || !selectedEl.classList.contains('token')) return;
+    if (!button) return;
     e.preventDefault();
     e.stopPropagation();
-    const id = selectedEl.dataset.id;
-    const tok = tokenData.get(id);
-    if (!tok) return;
+    const ids = selectedTokenIds.size
+      ? Array.from(selectedTokenIds)
+      : (selectedEl && selectedEl.classList.contains('token') ? [selectedEl.dataset.id] : []);
+    const items = ids.map(id => ({ id, tok: tokenData.get(id), el: tokenEls.get(id) }))
+      .filter(item => item.tok && item.el && !item.tok.locked && !item.tok.hidden);
+    if (!items.length) return;
     switch (button.dataset.action) {
       case 'flip':
-        applyTokenProps({ flip_x: !tok.flip_x }, id);
+        items.forEach(({ id, tok }) => applyTokenProps({ flip_x: !tok.flip_x }, id));
         break;
       case 'back':
       case 'front': {
         const front = button.dataset.action === 'front';
-        if (!Iso.moveTokenDepth(id, front)) setLayer('token', id, (tok.z || 0) + (front ? 1 : -1));
+        for (const { id, tok } of items) {
+          if (!Iso.moveTokenDepth(id, front)) setLayer('token', id, (tok.z || 0) + (front ? 1 : -1));
+        }
         break;
       }
-
     }
     updateTokenQuickActionsPosition();
   });
