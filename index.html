@@ -5419,25 +5419,31 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       hideTokenQuickActions();
       return;
     }
-    const rect = selectedItems.reduce((bounds, el) => {
+    // Ancorar a barra ao token mais próximo do centro do grupo evita que ela
+    // fique distante quando os tokens selecionados estão muito espalhados.
+    const centers = selectedItems.map(el => {
       const r = el.getBoundingClientRect();
-      return {
-        left: Math.min(bounds.left, r.left),
-        top: Math.min(bounds.top, r.top),
-        right: Math.max(bounds.right, r.right),
-        bottom: Math.max(bounds.bottom, r.bottom)
-      };
-    }, { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity });
-    if (!(rect.right > rect.left && rect.bottom > rect.top)) { hideTokenQuickActions(); return; }
+      return { el, rect: r, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }).filter(item => item.rect.width > 0 && item.rect.height > 0);
+    if (!centers.length) { hideTokenQuickActions(); return; }
+    const groupCenter = centers.reduce((sum, item) => ({
+      x: sum.x + item.x / centers.length,
+      y: sum.y + item.y / centers.length
+    }), { x: 0, y: 0 });
+    const anchor = centers.reduce((best, item) =>
+      Math.hypot(item.x - groupCenter.x, item.y - groupCenter.y) <
+      Math.hypot(best.x - groupCenter.x, best.y - groupCenter.y) ? item : best
+    );
+    const rect = anchor.rect;
     const wasHidden = tokenQuickActions.style.display === 'none';
     tokenQuickActions.style.display = 'flex';
     const size = tokenQuickActions.offsetWidth || 34;
-    const gap = 8;
+    const gap = 7;
     const rightSpace = window.innerWidth - rect.right;
     const left = rightSpace >= size + gap
       ? rect.right + gap
       : Math.max(6, rect.left - size - gap);
-    const totalHeight = tokenQuickActions.offsetHeight || 120;
+    const totalHeight = tokenQuickActions.offsetHeight || 112;
     const top = Math.max(6, Math.min(window.innerHeight - totalHeight - 6, rect.top + (rect.height - totalHeight) / 2));
     tokenQuickActions.style.left = left + 'px';
     tokenQuickActions.style.top = top + 'px';
