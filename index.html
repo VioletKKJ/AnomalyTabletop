@@ -9032,9 +9032,9 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         ctx.lineWidth = (far ? 1 : 1.4) * wx.size;
         wx.parts.forEach((p) => {
           if (p.far !== far) return;
-          const f = far ? 0.8 : 1, vx = vxBase * f, vy = Math.max(35, p.v * Math.cos(angle)) * speed * f;
+          const f = far ? 0.8 : 1, vx = vxBase * f, vy = p.v * Math.cos(angle) * speed * f;
           p.x += vx * dt; p.y += vy * dt;
-          if (p.y > H + 30 || p.x < -80 || p.x > W + 80) { p.y = -20 - Math.random() * 40; p.x = Math.random() * (W + 120) - 60; }
+          if (p.y > H + 30 || p.y < -30 || p.x < -80 || p.x > W + 80) { p.y = Math.random() * (H + 60) - 30; p.x = Math.random() * (W + 160) - 80; }
           const sp = Math.hypot(vx, vy) || 1;
           ctx.moveTo(p.x - (vx / sp) * p.L, p.y - (vy / sp) * p.L);
           ctx.lineTo(p.x, p.y);
@@ -9047,7 +9047,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       wx.parts.forEach((p) => {
         const angle = wx.direction * Math.PI / 180;
         p.ph += dt * p.sw * wx.speed; p.y += Math.max(3, p.v * Math.cos(angle)) * wx.speed * dt; p.x += (Math.sin(angle) * 140 * wx.speed + wind * 140 + Math.sin(p.ph) * 22 * wx.speed) * dt;
-        if (p.y > H + 6) { p.y = -6; p.x = Math.random() * W; }
+        if (p.y > H + 6) p.y = -6; else if (p.y < -6) p.y = H + 6;
         if (p.x > W + 6) p.x = -6; else if (p.x < -6) p.x = W + 6;
         ctx.moveTo(p.x + p.r * wx.size, p.y); ctx.arc(p.x, p.y, p.r * wx.size, 0, 6.2832);
       });
