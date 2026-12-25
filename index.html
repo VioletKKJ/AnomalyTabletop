@@ -2615,6 +2615,18 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     <div class="envRow"><span class="lb">Escuridão</span><input type="range" id="envDarkInp" min="0" max="90" step="1"><span class="val" id="envDarkVal"></span></div>
     <div class="envRow"><span class="lb">Vinheta</span><input type="range" id="envVigInp" min="0" max="100" step="1"><span class="val" id="envVigVal"></span></div>
     <div class="envRow"><span class="lb">Intensidade</span><input type="range" id="envIntInp" min="10" max="100" step="1"><span class="val" id="envIntVal"></span></div>
+    <div class="envSection">Personalizar clima</div>
+    <div class="envRow"><span class="lb">Cor das partículas</span><input type="color" id="envWeatherColor" value="#d7e4f5"><span class="val" id="envWeatherColorVal">#D7E4F5</span></div>
+    <div class="envRow"><span class="lb">Velocidade</span><input type="range" id="envWeatherSpeed" min="10" max="300" step="5" value="100"><span class="val" id="envWeatherSpeedVal">100%</span></div>
+    <div class="envRow"><span class="lb">Direção</span><input type="range" id="envWeatherDirection" min="0" max="359" step="1" value="12"><span class="val" id="envWeatherDirectionVal">12°</span></div>
+    <div class="envRow"><span class="lb">Densidade</span><input type="range" id="envWeatherDensity" min="10" max="250" step="5" value="100"><span class="val" id="envWeatherDensityVal">100%</span></div>
+    <div class="envRow"><span class="lb">Tamanho</span><input type="range" id="envWeatherSize" min="25" max="250" step="5" value="100"><span class="val" id="envWeatherSizeVal">100%</span></div>
+    <div class="envSection">Presets de ambiente</div>
+    <div class="envPresetControls" style="display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center">
+      <select id="envPresetSelect" aria-label="Preset de ambiente" style="min-width:0;width:100%"><option value="">Selecione um preset...</option></select>
+      <button id="envPresetSave" type="button">Salvar atual</button><button id="envPresetApply" type="button" class="primary">Aplicar</button>
+      <button id="envPresetDelete" type="button" class="danger" style="grid-column:1/-1">Excluir preset selecionado</button>
+    </div>
     <div class="envRow"><span class="lb">Vento</span><input type="range" id="envWindInp" min="-100" max="100" step="1"><span class="val" id="envWindVal"></span></div>
     <div class="envRow"><span class="lb">Sombra global</span><div id="envShadowDial" title="Para onde as sombras caem (arraste)"><i></i></div><span class="val" id="envShadowVal"></span><label class="envShadowChk"><input type="checkbox" id="envShadowOn"> Ligada</label></div>
     <div class="envRow"><span class="lb">Comprimento</span><input type="range" id="envShadowLength" min="5" max="80"><span class="val" id="envShadowLengthVal"></span></div>
@@ -8881,7 +8893,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     fog:    { tint: '#c3cad3', amount: 0.28, kind: 'fog',  int: 0.6,  wind: 0.1,  lightning: false },
     ash:    { tint: '#6a5a50', amount: 0.32, kind: 'ash',  int: 0.5,  wind: 0.1,  lightning: false }
   };
-  const ENV_DEFAULT = { time: 'dia', weather: 'none', tint: '#ffffff', tintAmount: 0, darkness: 0, vignette: 0, weatherIntensity: 0.6, wind: 0, lightning: false, shadowOn: true, shadowAngle: 60, lightShadows: false, shadowLength: 0.28, shadowOpacity: 0.30, shadowBlur: 0.022, shadowSquash: 0.62 };
+  const ENV_DEFAULT = { time: 'dia', weather: 'none', tint: '#ffffff', tintAmount: 0, darkness: 0, vignette: 0, weatherIntensity: 0.6, weatherColor: '#d7e4f5', weatherSpeed: 1, weatherDirection: 12, weatherDensity: 1, weatherSize: 1, wind: 0, lightning: false, shadowOn: true, shadowAngle: 60, lightShadows: false, shadowLength: 0.28, shadowOpacity: 0.30, shadowBlur: 0.022, shadowSquash: 0.62 };
 
   function clampN(v, lo, hi, d) { v = parseFloat(v); return isNaN(v) ? d : Math.min(hi, Math.max(lo, v)); }
   function normalizeEnv(raw) {
@@ -8894,6 +8906,11 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       darkness: clampN(raw.darkness, 0, 0.9, 0),
       vignette: clampN(raw.vignette, 0, 1, 0),
       weatherIntensity: clampN(raw.weatherIntensity, 0.1, 1, 0.6),
+      weatherColor: /^#[0-9a-f]{6}$/i.test(raw.weatherColor || '') ? raw.weatherColor : '#d7e4f5',
+      weatherSpeed: clampN(raw.weatherSpeed, 0.1, 3, 1),
+      weatherDirection: ((Math.round(clampN(raw.weatherDirection, -100000, 100000, 12)) % 360) + 360) % 360,
+      weatherDensity: clampN(raw.weatherDensity, 0.1, 2.5, 1),
+      weatherSize: clampN(raw.weatherSize, 0.25, 2.5, 1),
       wind: clampN(raw.wind, -1, 1, 0),
       lightning: raw.lightning === true || raw.lightning === 'true',
       shadowOn: !(raw.shadowOn === false || raw.shadowOn === 'false'),
@@ -8944,7 +8961,13 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
 
   // ---------- partículas de clima (canvas em coordenadas de tela) ----------
   const wx = { canvas: document.getElementById('weatherCanvas'), ctx: null, kind: null, parts: [], blobs: [], raf: 0, last: 0,
-    wind: 0, intensity: 0.6, lightning: false, nextBolt: 0, w: 0, h: 0, dpr: 1 };
+    wind: 0, intensity: 0.6, color: '#d7e4f5', speed: 1, direction: 12, density: 1, size: 1, lightning: false, nextBolt: 0, w: 0, h: 0, dpr: 1 };
+
+  function wxRgba(hex, alpha) {
+    const clean = /^#[0-9a-f]{6}$/i.test(hex || '') ? hex.slice(1) : 'd7e4f5';
+    const n = parseInt(clean, 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + Math.max(0, Math.min(1, alpha)) + ')';
+  }
 
   function wxResize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5), w = window.innerWidth, h = window.innerHeight;
@@ -8966,16 +8989,16 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     const k = wx.kind, it = wx.intensity;
     const area = Math.max(0.5, Math.min(2.2, (wx.w * wx.h) / (1280 * 720)));
     if (k === 'fog') {
-      const n = 7;
+      const n = Math.max(1, Math.round(7 * wx.density));
       while (wx.blobs.length < n) wx.blobs.push({ x: Math.random() * wx.w, y: Math.random() * wx.h, r: 280 + Math.random() * 280, v: 6 + Math.random() * 16, a: 0.07 + Math.random() * 0.08 });
       wx.blobs.length = n; wx.parts = [];
       return;
     }
     wx.blobs = [];
     let target = 0;
-    if (k === 'rain') target = (90 + 900 * it) * area;
-    else if (k === 'snow') target = (70 + 480 * it) * area;
-    else if (k === 'ash') target = (40 + 260 * it) * area;
+    if (k === 'rain') target = (90 + 900 * it) * area * wx.density;
+    else if (k === 'snow') target = (70 + 480 * it) * area * wx.density;
+    else if (k === 'ash') target = (40 + 260 * it) * area * wx.density;
     target = Math.round(target);
     while (wx.parts.length < target) wx.parts.push(wxMake(k));
     wx.parts.length = Math.min(wx.parts.length, target);
@@ -9001,14 +9024,15 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     ctx.clearRect(0, 0, W, H);
 
     if (wx.kind === 'rain') {
-      const vxBase = wind * 380;
+      const angle = wx.direction * Math.PI / 180, speed = wx.speed;
+      const vxBase = Math.sin(angle) * 380 * speed + wind * 380;
       [true, false].forEach((far) => {
         ctx.beginPath();
-        ctx.strokeStyle = far ? 'rgba(190,205,225,0.18)' : 'rgba(215,228,245,0.34)';
-        ctx.lineWidth = far ? 1 : 1.4;
+        ctx.strokeStyle = wxRgba(wx.color, far ? 0.22 : 0.48);
+        ctx.lineWidth = (far ? 1 : 1.4) * wx.size;
         wx.parts.forEach((p) => {
           if (p.far !== far) return;
-          const f = far ? 0.8 : 1, vx = vxBase * f, vy = p.v * f;
+          const f = far ? 0.8 : 1, vx = vxBase * f, vy = Math.max(35, p.v * Math.cos(angle)) * speed * f;
           p.x += vx * dt; p.y += vy * dt;
           if (p.y > H + 30 || p.x < -80 || p.x > W + 80) { p.y = -20 - Math.random() * 40; p.x = Math.random() * (W + 120) - 60; }
           const sp = Math.hypot(vx, vy) || 1;
@@ -9018,36 +9042,43 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         ctx.stroke();
       });
     } else if (wx.kind === 'snow') {
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.fillStyle = wxRgba(wx.color, 0.85);
       ctx.beginPath();
       wx.parts.forEach((p) => {
-        p.ph += dt * p.sw; p.y += p.v * dt; p.x += (wind * 140 + Math.sin(p.ph) * 22) * dt;
+        const angle = wx.direction * Math.PI / 180;
+        p.ph += dt * p.sw * wx.speed; p.y += Math.max(3, p.v * Math.cos(angle)) * wx.speed * dt; p.x += (Math.sin(angle) * 140 * wx.speed + wind * 140 + Math.sin(p.ph) * 22 * wx.speed) * dt;
         if (p.y > H + 6) { p.y = -6; p.x = Math.random() * W; }
         if (p.x > W + 6) p.x = -6; else if (p.x < -6) p.x = W + 6;
-        ctx.moveTo(p.x + p.r, p.y); ctx.arc(p.x, p.y, p.r, 0, 6.2832);
+        ctx.moveTo(p.x + p.r * wx.size, p.y); ctx.arc(p.x, p.y, p.r * wx.size, 0, 6.2832);
       });
       ctx.fill();
     } else if (wx.kind === 'ash') {
       wx.parts.forEach((p) => {
-        p.ph += dt * 1.4;
-        p.y += (p.up ? -p.v : p.v * 0.5) * dt;
-        p.x += (wind * 90 + Math.sin(p.ph) * 18) * dt;
+        const angle = wx.direction * Math.PI / 180;
+        p.ph += dt * 1.4 * wx.speed;
+        p.y += (p.up ? -p.v : p.v * 0.5) * Math.cos(angle) * wx.speed * dt;
+        p.x += (Math.sin(angle) * 90 * wx.speed + wind * 90 + Math.sin(p.ph) * 18 * wx.speed) * dt;
         if (p.up && p.y < -6) { p.y = H + 6; p.x = Math.random() * W; }
         if (!p.up && p.y > H + 6) { p.y = -6; p.x = Math.random() * W; }
         if (p.x > W + 6) p.x = -6; else if (p.x < -6) p.x = W + 6;
-        ctx.fillStyle = p.up ? 'rgba(255,140,60,' + (0.55 + 0.35 * Math.sin(p.ph * 3)).toFixed(2) + ')' : 'rgba(175,168,160,0.55)';
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.2832); ctx.fill();
+        const emberAlpha = p.up ? (0.55 + 0.35 * Math.sin(p.ph * 3)) : 0.55;
+        ctx.fillStyle = wxRgba(wx.color, emberAlpha);
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * wx.size, 0, 6.2832); ctx.fill();
       });
     } else if (wx.kind === 'fog') {
       wx.blobs.forEach((b) => {
-        b.x += (b.v + wind * 40) * dt;
+        const angle = wx.direction * Math.PI / 180;
+        b.x += (Math.sin(angle) * b.v * wx.speed + wind * 40) * dt;
+        b.y += Math.cos(angle) * b.v * 0.22 * wx.speed * dt;
+        if (b.y - b.r > H) b.y = -b.r; else if (b.y + b.r < 0) b.y = H + b.r;
         if (b.x - b.r > W) b.x = -b.r; else if (b.x + b.r < 0) b.x = W + b.r;
         const a = Math.min(0.4, b.a * (0.4 + wx.intensity * 1.0));
-        const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
-        g.addColorStop(0, 'rgba(214,221,230,' + a.toFixed(3) + ')');
-        g.addColorStop(1, 'rgba(214,221,230,0)');
+        const radius = b.r * wx.size;
+        const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, radius);
+        g.addColorStop(0, wxRgba(wx.color, a));
+        g.addColorStop(1, wxRgba(wx.color, 0));
         ctx.fillStyle = g;
-        ctx.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
+        ctx.fillRect(b.x - radius, b.y - radius, radius * 2, radius * 2);
       });
     }
 
@@ -9065,6 +9096,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     const kind = W.kind || null;
     const kindChanged = kind !== wx.kind;
     wx.kind = kind; wx.intensity = e.weatherIntensity; wx.wind = e.wind; wx.lightning = !!e.lightning;
+    wx.color = e.weatherColor; wx.speed = e.weatherSpeed; wx.direction = e.weatherDirection; wx.density = e.weatherDensity; wx.size = e.weatherSize;
     if (!kind && !wx.lightning) { wxStop(); return; }
     if (!wx.ctx) wx.ctx = wx.canvas.getContext && wx.canvas.getContext('2d');
     if (!wx.ctx) return;
@@ -9086,6 +9118,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   const envVigVal = document.getElementById('envVigVal');
   const envIntInp = document.getElementById('envIntInp');
   const envIntVal = document.getElementById('envIntVal');
+  const envWeatherColor = document.getElementById('envWeatherColor'), envWeatherSpeed = document.getElementById('envWeatherSpeed'), envWeatherDirection = document.getElementById('envWeatherDirection'), envWeatherDensity = document.getElementById('envWeatherDensity'), envWeatherSize = document.getElementById('envWeatherSize');
+  const envWeatherColorVal = document.getElementById('envWeatherColorVal'), envWeatherSpeedVal = document.getElementById('envWeatherSpeedVal'), envWeatherDirectionVal = document.getElementById('envWeatherDirectionVal'), envWeatherDensityVal = document.getElementById('envWeatherDensityVal'), envWeatherSizeVal = document.getElementById('envWeatherSizeVal');
   const envWindInp = document.getElementById('envWindInp');
   const envWindVal = document.getElementById('envWindVal');
   const envLightningInp = document.getElementById('envLightningInp');
@@ -9122,6 +9156,11 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     set(envDarkInp, Math.round(e.darkness * 100)); envDarkVal.textContent = Math.round(e.darkness * 100) + '%';
     set(envVigInp, Math.round(e.vignette * 100)); envVigVal.textContent = Math.round(e.vignette * 100) + '%';
     set(envIntInp, Math.round(e.weatherIntensity * 100)); envIntVal.textContent = Math.round(e.weatherIntensity * 100) + '%';
+    set(envWeatherColor, e.weatherColor); envWeatherColorVal.textContent = e.weatherColor.toUpperCase();
+    set(envWeatherSpeed, Math.round(e.weatherSpeed * 100)); envWeatherSpeedVal.textContent = Math.round(e.weatherSpeed * 100) + '%';
+    set(envWeatherDirection, e.weatherDirection); envWeatherDirectionVal.textContent = e.weatherDirection + '°';
+    set(envWeatherDensity, Math.round(e.weatherDensity * 100)); envWeatherDensityVal.textContent = Math.round(e.weatherDensity * 100) + '%';
+    set(envWeatherSize, Math.round(e.weatherSize * 100)); envWeatherSizeVal.textContent = Math.round(e.weatherSize * 100) + '%';
     set(envWindInp, Math.round(e.wind * 100)); envWindVal.textContent = Math.round(e.wind * 100);
     envLightningInp.checked = e.lightning;
     envShadowDial.style.setProperty('--ang', e.shadowAngle + 'deg');
@@ -9155,11 +9194,51 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   envDarkInp.addEventListener('input', () => setEnv({ darkness: envDarkInp.value / 100, time: 'custom' }));
   envVigInp.addEventListener('input', () => setEnv({ vignette: envVigInp.value / 100, time: 'custom' }));
   envIntInp.addEventListener('input', () => setEnv({ weatherIntensity: envIntInp.value / 100 }));
+  envWeatherColor.addEventListener('input', () => setEnv({ weatherColor: envWeatherColor.value }));
+  envWeatherSpeed.addEventListener('input', () => setEnv({ weatherSpeed: envWeatherSpeed.value / 100 }));
+  envWeatherDirection.addEventListener('input', () => setEnv({ weatherDirection: Number(envWeatherDirection.value) }));
+  envWeatherDensity.addEventListener('input', () => setEnv({ weatherDensity: envWeatherDensity.value / 100 }));
+  envWeatherSize.addEventListener('input', () => setEnv({ weatherSize: envWeatherSize.value / 100 }));
   envWindInp.addEventListener('input', () => setEnv({ wind: envWindInp.value / 100 }));
   envLightningInp.addEventListener('change', () => setEnv({ lightning: envLightningInp.checked }));
   document.getElementById('envReset').addEventListener('click', () => setEnv(ENV_DEFAULT));
   envShadowOn.addEventListener('change', () => setEnv({ shadowOn: envShadowOn.checked }));
   envShadowLength.addEventListener('input',()=>setEnv({shadowLength:envShadowLength.value/100}));envShadowOpacity.addEventListener('input',()=>setEnv({shadowOpacity:envShadowOpacity.value/100}));envShadowBlur.addEventListener('input',()=>setEnv({shadowBlur:envShadowBlur.value/100}));envShadowSquash.addEventListener('input',()=>setEnv({shadowSquash:envShadowSquash.value/100}));envLightShadows.addEventListener('change',()=>setEnv({lightShadows:envLightShadows.checked}));
+  const ENV_PRESETS_KEY = 'anomaly_vtt_environment_presets_v1';
+  const envPresetSelect = document.getElementById('envPresetSelect');
+  function readEnvPresets() {
+    try { const list = JSON.parse(localStorage.getItem(ENV_PRESETS_KEY) || '[]'); return Array.isArray(list) ? list.filter(p => p && typeof p.name === 'string' && p.env && typeof p.env === 'object').slice(0, 40) : []; }
+    catch (_) { return []; }
+  }
+  function renderEnvPresets() {
+    const selected = envPresetSelect.value;
+    envPresetSelect.innerHTML = '<option value="">Selecione um preset...</option>';
+    readEnvPresets().forEach((preset, index) => { const option = document.createElement('option'); option.value = String(index); option.textContent = preset.name; envPresetSelect.appendChild(option); });
+    if (selected && Number(selected) < envPresetSelect.options.length) envPresetSelect.value = selected;
+  }
+  document.getElementById('envPresetSave').addEventListener('click', () => {
+    if (currentRole !== 'mestre') return;
+    const name = window.prompt('Nome para este preset de ambiente:');
+    if (name === null || !name.trim()) return;
+    const presets = readEnvPresets();
+    presets.push({ name: name.trim().slice(0, 48), env: normalizeEnv(gridConfig && gridConfig.env) });
+    try { localStorage.setItem(ENV_PRESETS_KEY, JSON.stringify(presets.slice(-40))); renderEnvPresets(); envPresetSelect.value = String(Math.min(presets.length, 40) - 1); }
+    catch (_) { alert('Não foi possível salvar o preset neste navegador.'); }
+  });
+  document.getElementById('envPresetApply').addEventListener('click', () => {
+    const preset = readEnvPresets()[Number(envPresetSelect.value)];
+    if (preset) setEnv(normalizeEnv(preset.env));
+  });
+  document.getElementById('envPresetDelete').addEventListener('click', () => {
+    const index = Number(envPresetSelect.value), presets = readEnvPresets();
+    if (!Number.isInteger(index) || index < 0 || !presets[index]) return;
+    if (!confirm('Excluir o preset "' + presets[index].name + '"?')) return;
+    presets.splice(index, 1);
+    try { localStorage.setItem(ENV_PRESETS_KEY, JSON.stringify(presets)); } catch (_) {}
+    renderEnvPresets();
+  });
+  renderEnvPresets();
+
   (function () {
     let dragId = null;
     const setFrom = (e) => {
