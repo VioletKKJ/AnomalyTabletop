@@ -9261,7 +9261,10 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       if (!kind) return;
       const x = boardX+z.x*scale, y = boardY+z.y*scale, ww=z.w*scale, hh=z.h*scale;
       if (x>W || y>H || x+ww<0 || y+hh<0 || ww<2 || hh<2) return;
-      const count = Math.max(1,Math.min(350,Math.round((kind==='rain'?110:kind==='snow'?70:kind==='ash'?40:8)*e.weatherIntensity*e.weatherDensity)));
+      const baseCount = (kind==='rain'?110:kind==='snow'?70:kind==='ash'?40:8)*e.weatherIntensity*e.weatherDensity;
+      // As partículas são desenhadas em coordenadas de tela. Ajusta a quantidade pela área
+      // visível da zona para manter a densidade visual estável ao aproximar/afastar a câmera.
+      const count = Math.max(1,Math.min(900,Math.round(baseCount*scale*scale)));
       let rt = climateZoneRuntime.get(z.id);
       if (!rt || rt.kind!==kind || rt.count!==count) {
         rt = { kind, count, last:ts, parts:Array.from({length:count},()=>({u:Math.random(),v:Math.random(),ph:Math.random()*6.28,r:.7+Math.random()*1.8})) };
