@@ -3919,7 +3919,34 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     const { error } = await sb.storage.from('tabletop').upload(path, blob, { contentType: blob.type || `application/octet-stream`, cacheControl: '31536000', metadata: { originalName: fileName || `arquivo.${ext}` } });
     if (error) throw error;
     const { data } = sb.storage.from('tabletop').getPublicUrl(path);
-    return data.publicUrl;
+    const publicUrl = data.publicUrl;
+
+    // GIF/WebP animados mantêm o arquivo original na mesa; uma PNG do primeiro
+    // frame fica separada para máscaras e sombras. Vídeos e imagens estáticas não passam por isso.
+    if ((prefix === 'tokens' || prefix === 'props') && (ext === 'gif' || ext === 'webp') && typeof createImageBitmap === 'function') {
+      try {
+        const bitmap = await createImageBitmap(blob);
+        const canvas = document.createElement('canvas');
+        canvas.width = bitmap.width; canvas.height = bitmap.height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Canvas indisponível');
+        ctx.drawImage(bitmap, 0, 0);
+        bitmap.close && bitmap.close();
+        const frameBlob = await new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('Falha ao gerar PNG')), 'image/png'));
+        const framePath = `rooms/${currentRoomId}/${prefix}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-first-frame.png`;
+        const frameUpload = await sb.storage.from('tabletop').upload(framePath, frameBlob, { contentType: 'image/png', cacheControl: '31536000', metadata: { originalName: (fileName || 'animacao') + ' (primeiro frame)' } });
+        if (frameUpload.error) throw frameUpload.error;
+        const framePublic = sb.storage.from('tabletop').getPublicUrl(framePath).data.publicUrl;
+        if (typeof gridConfig === 'object' && gridConfig) {
+          if (!gridConfig.animatedFrameRefs || typeof gridConfig.animatedFrameRefs !== 'object') gridConfig.animatedFrameRefs = {};
+          gridConfig.animatedFrameRefs[publicUrl] = framePublic;
+          if (typeof saveGrid === 'function') saveGrid();
+        }
+      } catch (frameError) {
+        console.warn('Não foi possível gerar a referência do primeiro frame; o arquivo animado continuará funcionando normalmente.', frameError);
+      }
+    }
+    return publicUrl;
   }
 
   function openCropModal(dataURL, callback) {
@@ -4988,6 +5015,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     rows.forEach((r) => {                                // ...escritas depois
       const { el, tok } = r;
       const url = imageForToken(tok), clean = url ? url.replace(/^http:\/\//, 'https://') : '';
+      const shadowSource = (gridConfig?.animatedFrameRefs && gridConfig.animatedFrameRefs[clean]) || clean;
       const perTokenShadow = !(gridConfig && gridConfig.iso && gridConfig.iso.tokens && gridConfig.iso.tokens[tok.id] && gridConfig.iso.tokens[tok.id].shadow === false);
       const list = [];
       if (perTokenShadow && clean && !isVideoUrl(clean) && r.w > 0 && r.h > 0 && !(player && tok.hidden)) {
@@ -5018,7 +5046,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         wrap = document.createElement('div'); wrap.className = 'tokenShadowWrap';
         el.insertBefore(wrap, el.firstChild); el._shWrap = wrap;
       }
-      if (el._shUrl !== clean) { el._shUrl = clean; wrap.style.setProperty('--sh-mask', 'url("' + clean.replace(/"/g, '%22').replace(/\(/g, '%28').replace(/\)/g, '%29') + '")'); }
+      if (el._shUrl !== shadowSource) { el._shUrl = shadowSource; wrap.style.setProperty('--sh-mask', 'url("' + shadowSource.replace(/"/g, '%22').replace(/\(/g, '%28').replace(/\)/g, '%29') + '")'); }
       wrap.style.transform = 'scaleX(' + flip + ') rotate(' + (-rot) + 'deg)';   // cancela a transformação do token: offsets em coordenadas do mundo
       while (wrap.children.length < list.length) { const s = document.createElement('div'); s.className = 'tokenShadow'; s.appendChild(document.createElement('i')); wrap.appendChild(s); }
       for (let i = 0; i < wrap.children.length; i++) {
@@ -5035,7 +5063,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     if (isoOn() && gridConfig?.iso?.props) gridConfig.iso.props.forEach((p) => {
       const el = document.querySelector('.isoProp[data-id="' + p.id + '"]'); if (!el) return;
       const url = p.active_state > 0 && p.states && p.states[p.active_state - 1] ? p.states[p.active_state - 1] : p.src;
-      const clean = url ? url.replace(/^http:\/\//, 'https://') : '', w=el.offsetWidth, h=el.offsetHeight, l=parseFloat(el.style.left)||0, top=parseFloat(el.style.top)||0, S=Math.max(w,h), cx=l+w/2, cy=top+h/2;
+      const clean = url ? url.replace(/^http:\/\//, 'https://') : '', shadowSource=(gridConfig?.animatedFrameRefs && gridConfig.animatedFrameRefs[clean]) || clean, w=el.offsetWidth, h=el.offsetHeight, l=parseFloat(el.style.left)||0, top=parseFloat(el.style.top)||0, S=Math.max(w,h), cx=l+w/2, cy=top+h/2;
       const list=[];
       if (p.shadow === true && clean && !isVideoUrl(clean) && w>0 && h>0 && !(player && p.hidden)) {
         if(env.shadowOn){const a=env.shadowAngle*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a);list.push({dx:ux*S*env.shadowLength,dy:uy*S*env.shadowLength,a:env.shadowOpacity,blur:S*env.shadowBlur,angle:Math.atan2(ux,-uy)*180/Math.PI,squash:env.shadowSquash});}
@@ -5808,7 +5836,8 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   const tokenAlphaMasks = new Map();
   function getTokenAlphaMask(url) {
     if (!url || isVideoUrl(url)) return null;
-    const cleanUrl = url.replace(/^http:\/\//, 'https://');
+    const originalUrl = url.replace(/^http:\/\//, 'https://');
+    const cleanUrl = (gridConfig?.animatedFrameRefs && gridConfig.animatedFrameRefs[originalUrl]) || originalUrl;
     if (tokenAlphaMasks.has(cleanUrl)) return tokenAlphaMasks.get(cleanUrl);
     const entry = { status: 'loading', canvas: null, ctx: null, width: 0, height: 0 };
     tokenAlphaMasks.set(cleanUrl, entry);
