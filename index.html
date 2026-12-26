@@ -834,6 +834,7 @@
   #envVignette { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity 1.2s ease;
     background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 42%, rgba(0, 0, 0, 0.88) 100%); }
   #weatherCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; }
+  #climateZoneCanvas { position:fixed; inset:0; width:100%; height:100%; z-index:5.5; pointer-events:none; }
   #envFlash { position: fixed; inset: 0; z-index: 6; pointer-events: none; opacity: 0; background: #dfe8ff; }
 
   #envPanel { position: fixed; top: 70px; left: 50%; width: min(350px, calc(100vw - 16px)); max-height: calc(100vh - 90px); overflow-y: auto; z-index: 40;
@@ -2606,6 +2607,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   <!-- Efeitos de ambiente em tela cheia (clima, vinheta, relâmpago) -->
   <div id="envVignette"></div>
   <canvas id="weatherCanvas"></canvas>
+  <canvas id="climateZoneCanvas"></canvas>
   <div id="envFlash"></div>
 
   <!-- Aba de ambiente da cena (só o mestre) -->
@@ -2673,6 +2675,16 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       </div>
     </details>
 
+    <details class="envGroup">
+      <summary><span>Zonas climáticas</span><small>Clima independente por região</small></summary>
+      <div class="envGroupBody">
+        <p class="envHelp">Desenhe uma região arrastando no mapa. Selecione uma zona, ajuste o clima nos controles acima e aplique as alterações.</p>
+        <button id="climateZoneDraw" type="button" class="primary" style="width:100%;justify-content:center;margin:8px 0">＋ Desenhar região</button>
+        <select id="climateZoneSelect" aria-label="Zona climática" style="width:100%;margin-bottom:7px"><option value="">Nenhuma zona selecionada</option></select>
+        <div class="envPresetActions" style="grid-template-columns:1fr 1fr"><button id="climateZoneApply" type="button">Aplicar clima atual</button><button id="climateZoneDelete" type="button" class="danger">Excluir zona</button></div>
+        <p class="envHelp" id="climateZoneStatus" aria-live="polite">Zonas sincronizadas com a cena.</p>
+      </div>
+    </details>
     <details class="envGroup">
       <summary><span>Sombras</span><small>Direção e aparência</small></summary>
       <div class="envGroupBody">
@@ -3592,7 +3604,18 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     g.portals = normalizePortals(g.portals);
     g.waitScreen = g.waitScreen === true || g.waitScreen === 'true';
     g.waitMessage = String(g.waitMessage || 'Aguarde um momento...').slice(0, 240);
+    g.climateZones = normalizeClimateZones(g.climateZones);
     return g;
+  }
+
+  function normalizeClimateZones(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw.slice(0, 30).filter(z => z && typeof z === 'object').map((z, i) => {
+      const n = (v, d) => Number.isFinite(Number(v)) ? Math.max(-1000000, Math.min(1000000, Number(v))) : d;
+      return { id: String(z.id || ('cz-' + i)).slice(0, 64), name: String(z.name || ('Zona ' + (i + 1))).slice(0, 50),
+        x: n(z.x, 0), y: n(z.y, 0), w: Math.max(40, Math.min(100000, n(z.w, 160))),
+        h: Math.max(40, Math.min(100000, n(z.h, 160))), env: normalizeEnv(z.env) };
+    });
   }
 
   const waitScreenOverlay = document.createElement('div');
@@ -3635,7 +3658,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     gridConfig = normalizeGrid(cfg);
     drawGrid();
     syncAmbientUI(); markLightingDirty();
-    applyEnvironment(); syncEnvUI();
+    applyEnvironment(); syncEnvUI(); climateZoneSync();
     Iso.sync();
     if (typeof Portals !== 'undefined') Portals.sync();
     applyWaitScreen();
@@ -7328,7 +7351,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
         gridConfig = normalizeGrid(payload.grid);
         drawGrid();
         syncAmbientUI(); markLightingDirty();
-        applyEnvironment();
+        applyEnvironment(); climateZoneSync();
         Iso.sync();
         applyWaitScreen();
       })
@@ -9154,6 +9177,122 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     wxBuild();
     if (!wx.raf) { wx.last = 0; wx.nextBolt = performance.now() + 2500 + Math.random() * 5000; wx.raf = requestAnimationFrame(wxFrame); }
   }
+
+
+  // ---------- Zonas climáticas locais ----------
+  const climateZoneCanvas = document.getElementById('climateZoneCanvas');
+  const climateZoneCtx = climateZoneCanvas.getContext('2d');
+  const climateZoneDrawBtn = document.getElementById('climateZoneDraw');
+  const climateZoneSelect = document.getElementById('climateZoneSelect');
+  const climateZoneApplyBtn = document.getElementById('climateZoneApply');
+  const climateZoneDeleteBtn = document.getElementById('climateZoneDelete');
+  const climateZoneStatus = document.getElementById('climateZoneStatus');
+  let climateZoneMode = false, climateZoneStart = null, climateZonePreview = null, climateZoneSelected = '';
+  const climateZoneRuntime = new Map();
+  function climateZones() { return Array.isArray(gridConfig.climateZones) ? gridConfig.climateZones : (gridConfig.climateZones = []); }
+  function climateZoneMessage(message) { climateZoneStatus.textContent = message; }
+  function climateZoneSync() {
+    const keep = climateZoneSelected;
+    climateZoneSelect.innerHTML = '<option value="">Nenhuma zona selecionada</option>';
+    climateZones().forEach(z => { const o = document.createElement('option'); o.value = z.id; o.textContent = z.name + ' · ' + z.env.weather; climateZoneSelect.appendChild(o); });
+    climateZoneSelect.value = climateZones().some(z => z.id === keep) ? keep : '';
+    climateZoneSelected = climateZoneSelect.value;
+    climateZoneRuntime.clear();
+  }
+  function climateZoneWorld(e) { return { x: (e.clientX - boardX) / scale, y: (e.clientY - boardY) / scale }; }
+  function climateZonePointerDown(e) {
+    if (!climateZoneMode || currentRole !== 'mestre' || e.button !== 0) return;
+    if (e.target.closest && e.target.closest('button,input,select,textarea,.token,.isoProp')) return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    climateZoneStart = climateZoneWorld(e);
+    try { boardWrap.setPointerCapture(e.pointerId); } catch (_) {}
+  }
+  boardWrap.addEventListener('pointerdown', climateZonePointerDown, true);
+  boardWrap.addEventListener('pointermove', e => {
+    if (!climateZoneStart) return;
+    e.preventDefault(); e.stopPropagation();
+    const p = climateZoneWorld(e), a = climateZoneStart;
+    const x = Math.min(a.x,p.x), y = Math.min(a.y,p.y), w = Math.abs(a.x-p.x), h = Math.abs(a.y-p.y);
+    climateZonePreview = { x: boardX+x*scale, y: boardY+y*scale, w:w*scale, h:h*scale };
+  }, true);
+  boardWrap.addEventListener('pointerup', e => {
+    if (!climateZoneStart) return;
+    e.preventDefault(); e.stopPropagation();
+    const p = climateZoneWorld(e), a = climateZoneStart;
+    const z = { x:Math.min(a.x,p.x), y:Math.min(a.y,p.y), w:Math.abs(a.x-p.x), h:Math.abs(a.y-p.y) };
+    climateZoneStart = null; climateZonePreview = null;
+    if (z.w < 40 || z.h < 40) { climateZoneMessage('Região muito pequena. Desenhe uma área maior.'); return; }
+    if (climateZones().length >= 30) { climateZoneMessage('Limite de 30 zonas por cena atingido.'); return; }
+    const name = prompt('Nome da região climática:', 'Nova zona');
+    if (name === null) return;
+    z.id = 'cz-' + Math.random().toString(36).slice(2,12);
+    z.name = name.trim().slice(0,50) || 'Nova zona';
+    z.env = normalizeEnv(gridConfig.env);
+    climateZones().push(z); climateZoneSelected = z.id; climateZoneSync();
+    climateZoneMode = false; climateZoneDrawBtn.classList.remove('active');
+    saveGrid(); climateZoneMessage('Zona criada. Ajuste o clima acima e clique em "Aplicar clima atual".');
+  }, true);
+  boardWrap.addEventListener('pointercancel', () => { climateZoneStart = null; climateZonePreview = null; }, true);
+  climateZoneDrawBtn.addEventListener('click', () => {
+    if (currentRole !== 'mestre' || !currentSceneId) return;
+    climateZoneMode = !climateZoneMode; climateZoneDrawBtn.classList.toggle('active', climateZoneMode);
+    climateZoneMessage(climateZoneMode ? 'Arraste no mapa para delimitar a região.' : 'Desenho de região cancelado.');
+  });
+  climateZoneSelect.addEventListener('change', () => { climateZoneSelected = climateZoneSelect.value; });
+  climateZoneApplyBtn.addEventListener('click', () => {
+    const z = climateZones().find(v => v.id === climateZoneSelected); if (!z) return;
+    z.env = normalizeEnv(gridConfig.env); climateZoneSync(); saveGrid();
+    climateZoneMessage('Clima atual aplicado à zona "' + z.name + '".');
+  });
+  climateZoneDeleteBtn.addEventListener('click', () => {
+    const i = climateZones().findIndex(v => v.id === climateZoneSelected); if (i < 0) return;
+    const z = climateZones()[i]; if (!confirm('Excluir a zona "' + z.name + '"?')) return;
+    climateZones().splice(i,1); climateZoneSelected = ''; climateZoneSync(); saveGrid(); climateZoneMessage('Zona excluída.');
+  });
+  function climateZoneFrame(ts) {
+    requestAnimationFrame(climateZoneFrame);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5), W = innerWidth, H = innerHeight;
+    if (climateZoneCanvas.width !== Math.round(W*dpr) || climateZoneCanvas.height !== Math.round(H*dpr)) {
+      climateZoneCanvas.width = Math.round(W*dpr); climateZoneCanvas.height = Math.round(H*dpr);
+    }
+    const ctx = climateZoneCtx; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+    climateZones().forEach(z => {
+      const e = normalizeEnv(z.env), def = ENV_WEATHER[e.weather], kind = def && def.kind;
+      if (!kind) return;
+      const x = boardX+z.x*scale, y = boardY+z.y*scale, ww=z.w*scale, hh=z.h*scale;
+      if (x>W || y>H || x+ww<0 || y+hh<0 || ww<2 || hh<2) return;
+      const count = Math.max(1,Math.min(350,Math.round((kind==='rain'?110:kind==='snow'?70:kind==='ash'?40:8)*e.weatherIntensity*e.weatherDensity)));
+      let rt = climateZoneRuntime.get(z.id);
+      if (!rt || rt.kind!==kind || rt.count!==count) {
+        rt = { kind, count, last:ts, parts:Array.from({length:count},()=>({u:Math.random(),v:Math.random(),ph:Math.random()*6.28,r:.7+Math.random()*1.8})) };
+        climateZoneRuntime.set(z.id,rt);
+      }
+      const dt=Math.min(.05,Math.max(.001,(ts-(rt.last||ts))/1000)); rt.last=ts;
+      ctx.save(); ctx.beginPath(); ctx.rect(x,y,ww,hh); ctx.clip();
+      const angle=e.weatherDirection*Math.PI/180;
+      if (kind==='rain') {
+        ctx.strokeStyle=e.weatherColor; ctx.globalAlpha=.58; ctx.lineWidth=1.2*e.weatherSize; ctx.beginPath();
+        rt.parts.forEach(p=>{const px=x+p.u*ww,py=y+p.v*hh,vx=(Math.sin(angle)*380+e.wind*380)*e.weatherSpeed,vy=760*Math.max(.2,Math.cos(angle))*e.weatherSpeed;p.u+=vx*dt/ww;p.v+=vy*dt/hh;if(p.v>1||p.v<0||p.u>1||p.u<0){p.u=Math.random();p.v=0;}ctx.moveTo(px,py);ctx.lineTo(px-vx*.018,py-vy*.018);});
+        ctx.stroke();
+      } else if (kind==='snow') {
+        ctx.fillStyle=e.weatherColor;ctx.globalAlpha=.85;ctx.beginPath();
+        rt.parts.forEach(p=>{p.ph+=dt*e.weatherSpeed;p.v+=dt*.045*e.weatherSpeed;p.u+=(Math.sin(angle)*.08+e.wind*.04+Math.sin(p.ph)*.018)*dt;if(p.v>1)p.v=0;if(p.u>1)p.u=0;if(p.u<0)p.u=1;ctx.moveTo(x+p.u*ww+p.r*e.weatherSize,y+p.v*hh);ctx.arc(x+p.u*ww,y+p.v*hh,p.r*e.weatherSize,0,6.2832);});
+        ctx.fill();
+      } else if (kind==='ash') {
+        rt.parts.forEach(p=>{p.ph+=dt*e.weatherSpeed;p.v+=(Math.sin(p.ph)>0?-.022:.014)*dt;if(p.v<0||p.v>1){p.v=Math.random();p.u=Math.random();}p.u+=(Math.sin(angle)*.04+e.wind*.03)*dt;if(p.u<0)p.u=1;if(p.u>1)p.u=0;ctx.fillStyle=e.weatherColor;ctx.globalAlpha=.58;ctx.beginPath();ctx.arc(x+p.u*ww,y+p.v*hh,p.r*e.weatherSize,0,6.2832);ctx.fill();});
+      } else if (kind==='fog') {
+        rt.parts.forEach(p=>{p.ph+=dt*e.weatherSpeed;const px=x+p.u*ww+Math.sin(p.ph*.15)*ww*.035,py=y+p.v*hh,r=Math.max(35,Math.min(ww,hh)*.2);const g=ctx.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,wxRgba(e.weatherColor,.15*e.weatherIntensity));g.addColorStop(1,wxRgba(e.weatherColor,0));ctx.fillStyle=g;ctx.fillRect(px-r,py-r,r*2,r*2);});
+      }
+      ctx.restore();
+    });
+    if (climateZoneMode) {
+      ctx.save(); ctx.strokeStyle='#d7b2f5'; ctx.lineWidth=2; ctx.setLineDash([7,5]);
+      if (climateZonePreview) { ctx.fillStyle='rgba(157,78,223,.12)'; ctx.fillRect(climateZonePreview.x,climateZonePreview.y,climateZonePreview.w,climateZonePreview.h); ctx.strokeRect(climateZonePreview.x,climateZonePreview.y,climateZonePreview.w,climateZonePreview.h); }
+      climateZones().forEach(z=>ctx.strokeRect(boardX+z.x*scale,boardY+z.y*scale,z.w*scale,z.h*scale));
+      ctx.restore();
+    }
+  }
+  requestAnimationFrame(climateZoneFrame);
 
   // ---------- painel "Ambiente" ----------
   const envPanel = document.getElementById('envPanel');
