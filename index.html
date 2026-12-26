@@ -9351,8 +9351,11 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       if (!kind || z.w <= 0 || z.h <= 0) return;
       const sx=boardX+z.x*scale, sy=boardY+z.y*scale, sw=z.w*scale, sh=z.h*scale;
       if (sx>W || sy>H || sx+sw<0 || sy+sh<0 || sw<2 || sh<2) return;
-      const baseCount=(kind==='rain'?110:kind==='snow'?70:kind==='ash'?40:8)*e.weatherIntensity*e.weatherDensity;
-      const count=Math.max(1,Math.min(1200,Math.round(baseCount*(z.w*z.h)/(160*160))));
+      const areaFactor=(z.w*z.h)/(160*160);
+      const rawCount=kind==='fog'
+        ? 5*Math.sqrt(Math.max(.01,e.weatherIntensity*e.weatherDensity))*areaFactor
+        : (kind==='rain'?110:kind==='snow'?70:40)*e.weatherIntensity*e.weatherDensity*areaFactor;
+      const count=Math.max(1,Math.min(kind==='fog'?48:1200,Math.round(rawCount)));
       let rt=climateZoneRuntime.get(z.id);
       if (!rt || rt.kind!==kind) { rt={kind,last:ts,parts:[]}; climateZoneRuntime.set(z.id,rt); }
       if (rt.parts.length>count) rt.parts.length=count;
@@ -9373,7 +9376,31 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
       } else if(kind==='ash'){
         rt.parts.forEach(p=>{p.ph+=dt*e.weatherSpeed;p.x+=(Math.sin(angle)*16+e.wind*24+Math.sin(p.ph)*4)*e.weatherSpeed*dt;p.y+=(Math.sin(p.ph)>0?-9:6)*e.weatherSpeed*dt;if(p.y< -8||p.y>z.h+8){p.y=Math.random()*z.h;p.x=Math.random()*z.w;}if(p.x>z.w+8)p.x=-8;if(p.x< -8)p.x=z.w+8;ctx.fillStyle=e.weatherColor;ctx.globalAlpha=.58;ctx.beginPath();ctx.arc(z.x+p.x,z.y+p.y,Math.max(.2,p.r*e.weatherSize),0,6.2832);ctx.fill();});
       } else if(kind==='fog'){
-        rt.parts.forEach(p=>{p.ph+=dt*e.weatherSpeed;p.x+=Math.sin(p.ph*.15)*5*dt;p.y+=Math.cos(p.ph*.11)*2*dt;if(p.x< -z.w*.08)p.x=z.w*1.08;if(p.x>z.w*1.08)p.x=-z.w*.08;if(p.y< -z.h*.08)p.y=z.h*1.08;if(p.y>z.h*1.08)p.y=-z.h*.08;const px=z.x+p.x,py=z.y+p.y,r=Math.max(35,Math.min(z.w,z.h)*.2),g=ctx.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,wxRgba(e.weatherColor,.15*e.weatherIntensity));g.addColorStop(1,wxRgba(e.weatherColor,0));ctx.fillStyle=g;ctx.fillRect(px-r,py-r,r*2,r*2);});
+        // Um único gradiente é rasterizado por zona/cor e reutilizado em todos os frames.
+        const spriteKey=e.weatherColor;
+        if(!rt.fogSprite || rt.fogSpriteKey!==spriteKey){
+          const fogSprite=document.createElement('canvas'); fogSprite.width=fogSprite.height=128;
+          const fogCtx=fogSprite.getContext('2d');
+          const fogGradient=fogCtx.createRadialGradient(64,64,0,64,64,64);
+          fogGradient.addColorStop(0,wxRgba(e.weatherColor,.15));
+          fogGradient.addColorStop(1,wxRgba(e.weatherColor,0));
+          fogCtx.fillStyle=fogGradient; fogCtx.fillRect(0,0,128,128);
+          rt.fogSprite=fogSprite; rt.fogSpriteKey=spriteKey;
+        }
+        const fogRadius=Math.max(35,Math.min(z.w,z.h)*.2);
+        ctx.globalAlpha=Math.min(1,e.weatherIntensity);
+        rt.parts.forEach(p=>{
+          p.ph+=dt*e.weatherSpeed;
+          p.x+=Math.sin(p.ph*.15)*5*dt;
+          p.y+=Math.cos(p.ph*.11)*2*dt;
+          if(p.x< -z.w*.08)p.x=z.w*1.08;
+          if(p.x>z.w*1.08)p.x=-z.w*.08;
+          if(p.y< -z.h*.08)p.y=z.h*1.08;
+          if(p.y>z.h*1.08)p.y=-z.h*.08;
+          const px=z.x+p.x,py=z.y+p.y;
+          ctx.drawImage(rt.fogSprite,px-fogRadius,py-fogRadius,fogRadius*2,fogRadius*2);
+        });
+        ctx.globalAlpha=1;
       }
       ctx.restore();
     });
