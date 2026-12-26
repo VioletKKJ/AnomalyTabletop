@@ -839,6 +839,33 @@
   #envPanel { position: fixed; top: 70px; left: 50%; width: min(350px, calc(100vw - 16px)); max-height: calc(100vh - 90px); overflow-y: auto; z-index: 40;
     padding: 12px 14px 14px; background: rgba(24, 25, 34, 0.97); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 14px;
     box-shadow: 0 16px 44px rgba(0, 0, 0, 0.55); backdrop-filter: blur(16px); }
+  #envPanel { width: min(410px, calc(100vw - 16px)); padding: 12px; border-radius: 12px; }
+  #envPanel .envHead { position: sticky; top: -12px; z-index: 2; margin: -12px -12px 8px; padding: 12px; background: rgba(24,25,34,.98); border-bottom: 1px solid rgba(255,255,255,.08); }
+  #envPanel .envGroup { margin: 8px 0; border: 1px solid rgba(255,255,255,.09); border-radius: 9px; background: rgba(255,255,255,.025); overflow: hidden; }
+  #envPanel .envGroup > summary { display: flex; align-items: center; gap: 8px; padding: 11px 12px; cursor: pointer; list-style: none; user-select: none; }
+  #envPanel .envGroup > summary::-webkit-details-marker { display: none; }
+  #envPanel .envGroup > summary::before { content: '＋'; color: var(--accent); font-size: 13px; width: 14px; }
+  #envPanel .envGroup[open] > summary::before { content: '−'; }
+  #envPanel .envGroup > summary span { font-size: 12px; font-weight: 700; }
+  #envPanel .envGroup > summary small { margin-left: auto; color: var(--text-dim); font-size: 10px; }
+  #envPanel .envGroupBody { padding: 2px 11px 11px; }
+  #envPanel .envSubhead { margin: 13px 0 7px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,.07); color: var(--text-dim); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  #envPanel .envPresetControls { display: grid; grid-template-columns: 1fr; gap: 7px; }
+  #envPanel .envPresetControls select { width: 100%; min-width: 0; }
+  #envPanel .envPresetActions { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+  #envPanel .envPresetActions button { min-width: 0; padding: 7px 5px; font-size: 11px; }
+  #envPanel .envHelp { margin: 7px 0 0; color: var(--text-dim); font-size: 10px; line-height: 1.4; }
+  #envPanel .envRow > span.lb { width: 112px; }
+  #envPanel .envRow .val { width: 46px; }
+  #envPanel .envChips { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #envPanel .envShadowRow { flex-wrap: wrap; }
+  #envPanel .envShadowRow .lb { width: 112px; }
+  #envPanel .envShadowRow .envShadowChk { margin-left: auto; }
+  @media (max-width: 480px) {
+    #envPanel { top: 58px; max-height: calc(100dvh - 68px); }
+    #envPanel .envGroup > summary small { font-size: 9px; }
+    #envPanel .envRow > span.lb { width: 100px; }
+  }
   #envPanel .envHead { display: flex; align-items: center; gap: 8px; }
   #envPanel .envHead strong { flex: 1; font-size: 14px; }
   #envPanel .envHead button { min-height: 28px; padding: 3px 10px; }
@@ -2586,55 +2613,77 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     <div class="envHead">
       <strong>Ambiente da cena</strong>
       <button id="envReset" type="button" title="Voltar ao padrão (dia, tempo limpo)">Resetar</button>
-      <button id="envClose" type="button" title="Fechar"><svg class="uiIcon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button id="envClose" type="button" title="Fechar" aria-label="Fechar painel"><svg class="uiIcon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
-    <p class="envNote">Vale só para a cena atual e aparece para todos os jogadores ao vivo.</p>
+    <p class="envNote">As alterações aparecem para todos os jogadores e ficam salvas na cena.</p>
 
-    <div class="envSection">Momento do dia</div>
-    <div class="envChips" id="envTimeChips">
-      <button type="button" data-time="dia"><i><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></i>Dia</button>
-      <button type="button" data-time="amanhecer"><i><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v7M4.9 10.9l1.4 1.4M2 18h2M20 18h2M19.1 10.9l-1.4 1.4M22 22H2M8 6l4-4 4 4M16 18a4 4 0 0 0-8 0"/></svg></i>Amanhecer</button>
-      <button type="button" data-time="entardecer"><i><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10V3M4.9 10.9l1.4 1.4M2 18h2M20 18h2M19.1 10.9l-1.4 1.4M22 22H2M16 6l-4 4-4-4M16 18a4 4 0 0 0-8 0"/></svg></i>Pôr do sol</button>
-      <button type="button" data-time="anoitecer"><i><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg></i>Anoitecer</button>
-      <button type="button" data-time="noite"><i><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/><path d="M18 2v4M16 4h4"/></svg></i>Noite</button>
-    </div>
+    <details class="envGroup envPresetsGroup" open>
+      <summary><span>Presets</span><small>Salvar e reutilizar ambientes</small></summary>
+      <div class="envGroupBody">
+        <div class="envPresetControls">
+          <select id="envPresetSelect" aria-label="Preset de ambiente"><option value="">Selecione um preset...</option></select>
+          <div class="envPresetActions">
+            <button id="envPresetSave" type="button">Salvar atual</button>
+            <button id="envPresetApply" type="button" class="primary">Aplicar</button>
+            <button id="envPresetDelete" type="button" class="danger">Excluir</button>
+          </div>
+        </div>
+        <p class="envHelp">Os presets ficam guardados neste navegador.</p>
+      </div>
+    </details>
 
-    <div class="envSection">Clima</div>
-    <div class="envChips" id="envWeatherChips">
-      <button type="button" data-weather="none"><i><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v2M4.9 4.9l1.4 1.4M20 12h2M19.1 4.9l-1.4 1.4M15.9 12.7a4 4 0 0 0-5.9-4.1"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6z"/></svg></i>Limpo</button>
-      <button type="button" data-weather="cloudy"><i><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z"/></svg></i>Nublado</button>
-      <button type="button" data-weather="rain"><i><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 16.6A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.3"/><path d="M16 14v6M8 14v6M12 16v6"/></svg></i>Chuva</button>
-      <button type="button" data-weather="storm"><i><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.3A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 .5 9"/><path d="M13 12l-3 5h4l-3 5"/></svg></i>Tempestade</button>
-      <button type="button" data-weather="snow"><i><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M4.9 7L19.1 17M4.9 17L19.1 7"/></svg></i>Neve</button>
-      <button type="button" data-weather="fog"><i><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M16 17H7M17 21H9"/></svg></i>Neblina</button>
-      <button type="button" data-weather="ash"><i><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4.1 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></i>Cinzas</button>
-    </div>
+    <details class="envGroup" open>
+      <summary><span>Momento do dia</span><small>Luz e atmosfera geral</small></summary>
+      <div class="envGroupBody">
+        <div class="envChips" id="envTimeChips">
+          <button type="button" data-time="dia"><i><svg class="uiIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></i>Dia</button>
+          <button type="button" data-time="amanhecer"><i>◒</i>Amanhecer</button>
+          <button type="button" data-time="entardecer"><i>◓</i>Pôr do sol</button>
+          <button type="button" data-time="anoitecer"><i>☾</i>Anoitecer</button>
+          <button type="button" data-time="noite"><i>☽</i>Noite</button>
+        </div>
+        <div class="envSubhead">Ajustes de iluminação</div>
+        <div class="envRow"><span class="lb">Cor ambiente</span><input type="color" id="envTintInp" value="#ffffff"><input type="range" id="envTintAmt" min="0" max="100" step="1"><span class="val" id="envTintAmtVal"></span></div>
+        <div class="envRow"><span class="lb">Escuridão</span><input type="range" id="envDarkInp" min="0" max="90" step="1"><span class="val" id="envDarkVal"></span></div>
+        <div class="envRow"><span class="lb">Vinheta</span><input type="range" id="envVigInp" min="0" max="100" step="1"><span class="val" id="envVigVal"></span></div>
+      </div>
+    </details>
 
-    <div class="envSection">Ajuste fino</div>
-    <div class="envRow"><span class="lb">Cor</span><input type="color" id="envTintInp" value="#ffffff"><input type="range" id="envTintAmt" min="0" max="100" step="1"><span class="val" id="envTintAmtVal"></span></div>
-    <div class="envRow"><span class="lb">Escuridão</span><input type="range" id="envDarkInp" min="0" max="90" step="1"><span class="val" id="envDarkVal"></span></div>
-    <div class="envRow"><span class="lb">Vinheta</span><input type="range" id="envVigInp" min="0" max="100" step="1"><span class="val" id="envVigVal"></span></div>
-    <div class="envRow"><span class="lb">Intensidade</span><input type="range" id="envIntInp" min="10" max="100" step="1"><span class="val" id="envIntVal"></span></div>
-    <div class="envSection">Personalizar clima</div>
-    <div class="envRow"><span class="lb">Cor das partículas</span><input type="color" id="envWeatherColor" value="#d7e4f5"><span class="val" id="envWeatherColorVal">#D7E4F5</span></div>
-    <div class="envRow"><span class="lb">Velocidade</span><input type="range" id="envWeatherSpeed" min="10" max="300" step="5" value="100"><span class="val" id="envWeatherSpeedVal">100%</span></div>
-    <div class="envRow"><span class="lb">Direção</span><input type="range" id="envWeatherDirection" min="0" max="359" step="1" value="12"><span class="val" id="envWeatherDirectionVal">12°</span></div>
-    <div class="envRow"><span class="lb">Densidade</span><input type="range" id="envWeatherDensity" min="10" max="250" step="5" value="100"><span class="val" id="envWeatherDensityVal">100%</span></div>
-    <div class="envRow"><span class="lb">Tamanho</span><input type="range" id="envWeatherSize" min="25" max="250" step="5" value="100"><span class="val" id="envWeatherSizeVal">100%</span></div>
-    <div class="envSection">Presets de ambiente</div>
-    <div class="envPresetControls" style="display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center">
-      <select id="envPresetSelect" aria-label="Preset de ambiente" style="min-width:0;width:100%"><option value="">Selecione um preset...</option></select>
-      <button id="envPresetSave" type="button">Salvar atual</button><button id="envPresetApply" type="button" class="primary">Aplicar</button>
-      <button id="envPresetDelete" type="button" class="danger" style="grid-column:1/-1">Excluir preset selecionado</button>
-    </div>
-    <div class="envRow"><span class="lb">Vento</span><input type="range" id="envWindInp" min="-100" max="100" step="1"><span class="val" id="envWindVal"></span></div>
-    <div class="envRow"><span class="lb">Sombra global</span><div id="envShadowDial" title="Para onde as sombras caem (arraste)"><i></i></div><span class="val" id="envShadowVal"></span><label class="envShadowChk"><input type="checkbox" id="envShadowOn"> Ligada</label></div>
-    <div class="envRow"><span class="lb">Comprimento</span><input type="range" id="envShadowLength" min="5" max="80"><span class="val" id="envShadowLengthVal"></span></div>
-    <div class="envRow"><span class="lb">Opacidade</span><input type="range" id="envShadowOpacity" min="5" max="85"><span class="val" id="envShadowOpacityVal"></span></div>
-    <div class="envRow"><span class="lb">Desfoque</span><input type="range" id="envShadowBlur" min="0" max="12"><span class="val" id="envShadowBlurVal"></span></div>
-    <div class="envRow"><span class="lb">Achatamento</span><input type="range" id="envShadowSquash" min="20" max="100"><span class="val" id="envShadowSquashVal"></span></div>
-    <label class="envCheck"><input type="checkbox" id="envLightShadows"> Sombras das luzes de ponto</label>
-    <label class="envCheck"><input type="checkbox" id="envLightningInp"> Relâmpagos</label>
+    <details class="envGroup" open>
+      <summary><span>Clima</span><small>Escolha o efeito da cena</small></summary>
+      <div class="envGroupBody">
+        <div class="envChips" id="envWeatherChips">
+          <button type="button" data-weather="none">Limpo</button>
+          <button type="button" data-weather="cloudy">Nublado</button>
+          <button type="button" data-weather="rain">Chuva</button>
+          <button type="button" data-weather="storm">Tempestade</button>
+          <button type="button" data-weather="snow">Neve</button>
+          <button type="button" data-weather="fog">Neblina</button>
+          <button type="button" data-weather="ash">Cinzas</button>
+        </div>
+        <div class="envSubhead">Intensidade e movimento</div>
+        <div class="envRow"><span class="lb">Intensidade</span><input type="range" id="envIntInp" min="10" max="100" step="1"><span class="val" id="envIntVal"></span></div>
+        <div class="envRow"><span class="lb">Vento</span><input type="range" id="envWindInp" min="-100" max="100" step="1"><span class="val" id="envWindVal"></span></div>
+        <div class="envRow"><span class="lb">Cor das partículas</span><input type="color" id="envWeatherColor" value="#d7e4f5"><span class="val" id="envWeatherColorVal">#D7E4F5</span></div>
+        <div class="envRow"><span class="lb">Velocidade</span><input type="range" id="envWeatherSpeed" min="10" max="300" step="5" value="100"><span class="val" id="envWeatherSpeedVal">100%</span></div>
+        <div class="envRow"><span class="lb">Direção</span><input type="range" id="envWeatherDirection" min="0" max="359" step="1" value="12"><span class="val" id="envWeatherDirectionVal">12°</span></div>
+        <div class="envRow"><span class="lb">Densidade</span><input type="range" id="envWeatherDensity" min="10" max="250" step="5" value="100"><span class="val" id="envWeatherDensityVal">100%</span></div>
+        <div class="envRow"><span class="lb">Tamanho</span><input type="range" id="envWeatherSize" min="25" max="250" step="5" value="100"><span class="val" id="envWeatherSizeVal">100%</span></div>
+        <label class="envCheck"><input type="checkbox" id="envLightningInp"> Relâmpagos</label>
+      </div>
+    </details>
+
+    <details class="envGroup">
+      <summary><span>Sombras</span><small>Direção e aparência</small></summary>
+      <div class="envGroupBody">
+        <div class="envRow envShadowRow"><span class="lb">Direção</span><div id="envShadowDial" title="Para onde as sombras caem (arraste)"><i></i></div><span class="val" id="envShadowVal"></span><label class="envShadowChk"><input type="checkbox" id="envShadowOn"> Ligada</label></div>
+        <div class="envRow"><span class="lb">Comprimento</span><input type="range" id="envShadowLength" min="5" max="80"><span class="val" id="envShadowLengthVal"></span></div>
+        <div class="envRow"><span class="lb">Opacidade</span><input type="range" id="envShadowOpacity" min="5" max="85"><span class="val" id="envShadowOpacityVal"></span></div>
+        <div class="envRow"><span class="lb">Desfoque</span><input type="range" id="envShadowBlur" min="0" max="12"><span class="val" id="envShadowBlurVal"></span></div>
+        <div class="envRow"><span class="lb">Achatamento</span><input type="range" id="envShadowSquash" min="20" max="100"><span class="val" id="envShadowSquashVal"></span></div>
+        <label class="envCheck"><input type="checkbox" id="envLightShadows"> Sombras das luzes de ponto</label>
+      </div>
+    </details>
   </div>
 
   <!-- Gaveta / biblioteca de tokens (só o mestre) -->
