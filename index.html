@@ -837,6 +837,31 @@
   #climateZoneCanvas { position:fixed; inset:0; width:100%; height:100%; z-index:5.5; pointer-events:none; }
   #envFlash { position: fixed; inset: 0; z-index: 6; pointer-events: none; opacity: 0; background: #dfe8ff; }
 
+  #climateZonePropsPanel{position:fixed;z-index:95;top:50%;left:50%;transform:translate(-50%,-50%);width:min(430px,calc(100vw - 20px));max-height:min(88vh,760px);overflow:hidden;background:rgba(24,25,34,.98);border:1px solid rgba(157,78,223,.45);border-radius:13px;box-shadow:0 20px 60px #000b;color:var(--text);backdrop-filter:blur(18px)}
+  #climateZonePropsPanel.hidden{display:none!important}
+  #climateZonePropsPanel .czpHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.09);background:rgba(157,78,223,.07)}
+  #climateZonePropsPanel .czpHead strong{font-size:14px}#climateZonePropsPanel .czpHead p{margin:4px 0 0;color:var(--text-dim);font-size:10px}
+  #climateZonePropsPanel .czpHead button{width:30px;min-width:30px;height:30px;padding:0;font-size:20px}
+  #climateZonePropsPanel .czpBody{padding:13px 15px 15px;max-height:calc(min(88vh,760px) - 62px);overflow:auto}
+  #climateZonePropsPanel .czpName{display:grid;gap:6px;color:var(--text-dim);font-size:11px}
+  #climateZonePropsPanel .czpName input{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid var(--panel-border);border-radius:7px;background:rgba(0,0,0,.24);color:var(--text)}
+  #climateZonePropsPanel .envSubhead{margin:14px 0 8px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08);font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text-dim)}
+  #climateZonePropsPanel .envChips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  #climateZonePropsPanel .envChips button{padding:8px 5px;font-size:11px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:7px}
+  #climateZonePropsPanel .envChips button.active{background:rgba(157,78,223,.24);border-color:rgba(157,78,223,.7)}
+  #climateZonePropsPanel .envRow{display:flex;align-items:center;gap:8px;margin:9px 0;font-size:12px}
+  #climateZonePropsPanel .envRow>.lb{width:92px;flex:none;color:var(--text-dim)}
+  #climateZonePropsPanel .envRow input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+  #climateZonePropsPanel .envRow input[type=color]{width:34px;height:26px;padding:0;border:0;background:none}
+  #climateZonePropsPanel .envRow .val{width:48px;text-align:right;flex:none;color:#cfd2de;font-size:10px;font-variant-numeric:tabular-nums}
+  #climateZonePropsPanel .czpActions{display:flex;justify-content:space-between;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
+  #climateZonePropsPanel .czpActions button{flex:1}
+  .climateZoneList{display:grid;gap:6px;margin-top:8px}
+  .climateZoneList .czListItem{display:flex;align-items:center;gap:8px;padding:8px 9px;border:1px solid rgba(255,255,255,.08);border-radius:7px;background:rgba(255,255,255,.025)}
+  .climateZoneList .czListInfo{flex:1;min-width:0}.climateZoneList strong{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .climateZoneList small{display:block;margin-top:3px;color:var(--text-dim);font-size:10px}
+  .climateZoneList button{padding:6px 9px;font-size:10px;white-space:nowrap}
+  @media(max-width:480px){#climateZonePropsPanel{top:auto;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);max-height:82dvh}#climateZonePropsPanel .czpBody{max-height:calc(82dvh - 62px)}}
   #envPanel { position: fixed; top: 70px; left: 50%; width: min(350px, calc(100vw - 16px)); max-height: calc(100vh - 90px); overflow-y: auto; z-index: 40;
     padding: 12px 14px 14px; background: rgba(24, 25, 34, 0.97); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 14px;
     box-shadow: 0 16px 44px rgba(0, 0, 0, 0.55); backdrop-filter: blur(16px); }
@@ -2676,12 +2701,11 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     </details>
 
     <details class="envGroup">
-      <summary><span>Zonas climáticas</span><small>Clima independente por região</small></summary>
+      <summary><span>Zonas climáticas</span><small>Regiões com clima próprio</small></summary>
       <div class="envGroupBody">
-        <p class="envHelp">Desenhe uma região arrastando no mapa. Selecione uma zona, ajuste o clima nos controles acima e aplique as alterações.</p>
+        <p class="envHelp">Cada região possui propriedades independentes do clima global.</p>
         <button id="climateZoneDraw" type="button" class="primary" style="width:100%;justify-content:center;margin:8px 0">＋ Desenhar região</button>
-        <select id="climateZoneSelect" aria-label="Zona climática" style="width:100%;margin-bottom:7px"><option value="">Nenhuma zona selecionada</option></select>
-        <div class="envPresetActions" style="grid-template-columns:1fr 1fr"><button id="climateZoneApply" type="button">Aplicar clima atual</button><button id="climateZoneDelete" type="button" class="danger">Excluir zona</button></div>
+        <div id="climateZoneList" class="climateZoneList"></div>
         <p class="envHelp" id="climateZoneStatus" aria-live="polite">Zonas sincronizadas com a cena.</p>
       </div>
     </details>
@@ -2698,6 +2722,27 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     </details>
   </div>
 
+  <div id="climateZonePropsPanel" class="hidden mestre-only" role="dialog" aria-label="Propriedades da zona climática">
+    <div class="czpHead"><div><strong id="czpTitle">Propriedades da zona</strong><p>Clima local independente do ambiente global</p></div><button id="czpClose" type="button" title="Fechar" aria-label="Fechar">×</button></div>
+    <div class="czpBody">
+      <label class="czpName">Nome da região<input id="czpName" type="text" maxlength="50"></label>
+      <div class="envSubhead">Tipo de clima</div>
+      <div class="envChips czpWeatherChips">
+        <button type="button" data-zone-weather="none">Limpo</button><button type="button" data-zone-weather="rain">Chuva</button>
+        <button type="button" data-zone-weather="snow">Neve</button><button type="button" data-zone-weather="fog">Neblina</button>
+        <button type="button" data-zone-weather="ash">Cinzas</button>
+      </div>
+      <div class="envSubhead">Propriedades das partículas</div>
+      <div class="envRow"><span class="lb">Intensidade</span><input type="range" id="czpIntensity" min="10" max="100"><span class="val" id="czpIntensityVal"></span></div>
+      <div class="envRow"><span class="lb">Vento</span><input type="range" id="czpWind" min="-100" max="100"><span class="val" id="czpWindVal"></span></div>
+      <div class="envRow"><span class="lb">Cor</span><input type="color" id="czpColor"><span class="val" id="czpColorVal"></span></div>
+      <div class="envRow"><span class="lb">Velocidade</span><input type="range" id="czpSpeed" min="10" max="300" step="5"><span class="val" id="czpSpeedVal"></span></div>
+      <div class="envRow"><span class="lb">Direção</span><input type="range" id="czpDirection" min="0" max="359"><span class="val" id="czpDirectionVal"></span></div>
+      <div class="envRow"><span class="lb">Densidade</span><input type="range" id="czpDensity" min="10" max="250" step="5"><span class="val" id="czpDensityVal"></span></div>
+      <div class="envRow"><span class="lb">Tamanho</span><input type="range" id="czpSize" min="25" max="250" step="5"><span class="val" id="czpSizeVal"></span></div>
+      <div class="czpActions"><button id="czpDelete" type="button" class="danger">Excluir região</button><button id="czpCloseBottom" type="button">Concluir</button></div>
+    </div>
+  </div>
   <!-- Gaveta / biblioteca de tokens (só o mestre) -->
   <button id="libToggle" type="button" title="Biblioteca de tokens" aria-label="Abrir biblioteca de tokens"><svg class="uiIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 6l4 14M12 6v14M8 8v12M4 4v16"/></svg></button>
   <aside id="libDrawer" class="mestre-only" aria-label="Biblioteca de tokens">
@@ -9192,15 +9237,67 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   function climateZones() { return Array.isArray(gridConfig.climateZones) ? gridConfig.climateZones : (gridConfig.climateZones = []); }
   function climateZoneMessage(message) { climateZoneStatus.textContent = message; }
   function climateZoneSync() {
-    const keep = climateZoneSelected;
     const zones = climateZones();
-    climateZoneSelect.innerHTML = '<option value="">Nenhuma zona selecionada</option>';
-    zones.forEach(z => { const o = document.createElement('option'); o.value = z.id; o.textContent = z.name + ' · ' + z.env.weather; climateZoneSelect.appendChild(o); });
-    climateZoneSelect.value = zones.some(z => z.id === keep) ? keep : '';
-    climateZoneSelected = climateZoneSelect.value;
-    const activeIds = new Set(zones.map(z => z.id));
-    for (const id of climateZoneRuntime.keys()) if (!activeIds.has(id)) climateZoneRuntime.delete(id);
+    const list = document.getElementById('climateZoneList');
+    list.innerHTML = '';
+    zones.forEach(z => {
+      const row=document.createElement('div'); row.className='czListItem';
+      const info=document.createElement('div'); info.className='czListInfo';
+      const title=document.createElement('strong'); title.textContent=z.name;
+      const meta=document.createElement('small'); meta.textContent='Clima: '+(z.env.weather||'none');
+      info.append(title,meta);
+      const edit=document.createElement('button'); edit.type='button'; edit.textContent='Propriedades'; edit.addEventListener('click',()=>climateZoneOpen(z.id));
+      row.append(info,edit); list.appendChild(row);
+    });
+    climateZoneStatus.textContent = zones.length ? zones.length+' região(ões) configurada(s).' : 'Nenhuma zona criada.';
+    const activeIds=new Set(zones.map(z=>z.id));
+    for(const id of climateZoneRuntime.keys()) if(!activeIds.has(id)) climateZoneRuntime.delete(id);
+    if(climateZoneSelected && !activeIds.has(climateZoneSelected)) climateZoneSelected='';
   }
+  const czpPanel=document.getElementById('climateZonePropsPanel');
+  const czpFields={
+    name:document.getElementById('czpName'), intensity:document.getElementById('czpIntensity'), wind:document.getElementById('czpWind'),
+    color:document.getElementById('czpColor'), speed:document.getElementById('czpSpeed'), direction:document.getElementById('czpDirection'),
+    density:document.getElementById('czpDensity'), size:document.getElementById('czpSize')
+  };
+  function climateZoneOpen(id) {
+    const z=climateZones().find(v=>v.id===id); if(!z) return;
+    climateZoneSelected=id;
+    const e=normalizeEnv(z.env);
+    document.getElementById('czpTitle').textContent='Propriedades: '+z.name;
+    czpFields.name.value=z.name;
+    const set=(key,value,label,suffix)=>{const el=czpFields[key];el.value=value;document.getElementById(label).textContent=value+suffix;};
+    set('intensity',Math.round(e.weatherIntensity*100),'czpIntensityVal','%');
+    set('wind',Math.round(e.wind*100),'czpWindVal','%');
+    czpFields.color.value=e.weatherColor;document.getElementById('czpColorVal').textContent=e.weatherColor.toUpperCase();
+    set('speed',Math.round(e.weatherSpeed*100),'czpSpeedVal','%');
+    set('direction',e.weatherDirection,'czpDirectionVal','°');
+    set('density',Math.round(e.weatherDensity*100),'czpDensityVal','%');
+    set('size',Math.round(e.weatherSize*100),'czpSizeVal','%');
+    czpPanel.querySelectorAll('[data-zone-weather]').forEach(b=>b.classList.toggle('active',b.dataset.zoneWeather===e.weather));
+    czpPanel.classList.remove('hidden');
+  }
+  function climateZoneUpdate(patch) {
+    const z=climateZones().find(v=>v.id===climateZoneSelected); if(!z) return;
+    z.env=normalizeEnv(Object.assign({},z.env,patch));
+    if(patch.weather) czpPanel.querySelectorAll('[data-zone-weather]').forEach(b=>b.classList.toggle('active',b.dataset.zoneWeather===patch.weather));
+    climateZoneSync(); saveGrid();
+  }
+  function climateZoneClose(){czpPanel.classList.add('hidden');}
+  document.getElementById('czpClose').addEventListener('click',climateZoneClose);
+  document.getElementById('czpCloseBottom').addEventListener('click',climateZoneClose);
+  czpFields.name.addEventListener('input',()=>{const z=climateZones().find(v=>v.id===climateZoneSelected);if(!z)return;z.name=czpFields.name.value.trim().slice(0,50)||'Nova zona';document.getElementById('czpTitle').textContent='Propriedades: '+z.name;climateZoneSync();saveGrid();});
+  czpPanel.querySelectorAll('[data-zone-weather]').forEach(b=>b.addEventListener('click',()=>climateZoneUpdate({weather:b.dataset.zoneWeather})));
+  const bindCzp=(key,field,divisor,label,suffix)=>czpFields[key].addEventListener('input',()=>{const value=Number(czpFields[key].value)/divisor;climateZoneUpdate({[field]:value});document.getElementById(label).textContent=key==='direction'?Number(czpFields[key].value)+'°':Math.round(Number(czpFields[key].value))+'%';});
+  bindCzp('intensity','weatherIntensity',100,'czpIntensityVal','%');bindCzp('wind','wind',100,'czpWindVal','%');
+  bindCzp('speed','weatherSpeed',100,'czpSpeedVal','%');bindCzp('direction','weatherDirection',1,'czpDirectionVal','°');
+  bindCzp('density','weatherDensity',100,'czpDensityVal','%');bindCzp('size','weatherSize',100,'czpSizeVal','%');
+  czpFields.color.addEventListener('input',()=>{climateZoneUpdate({weatherColor:czpFields.color.value});document.getElementById('czpColorVal').textContent=czpFields.color.value.toUpperCase();});
+  document.getElementById('czpDelete').addEventListener('click',()=>{
+    const i=climateZones().findIndex(v=>v.id===climateZoneSelected);if(i<0)return;
+    const z=climateZones()[i];if(!confirm('Excluir a região "'+z.name+'"?'))return;
+    climateZones().splice(i,1);climateZoneSelected='';climateZoneClose();climateZoneSync();saveGrid();
+  });
   function climateZoneWorld(e) { return { x: (e.clientX - boardX) / scale, y: (e.clientY - boardY) / scale }; }
   function climateZonePointerDown(e) {
     if (!climateZoneMode || currentRole !== 'mestre' || e.button !== 0) return;
@@ -9232,7 +9329,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     z.env = normalizeEnv(gridConfig.env);
     climateZones().push(z); climateZoneSelected = z.id; climateZoneSync();
     climateZoneMode = false; climateZoneDrawBtn.classList.remove('active');
-    saveGrid(); syncEnvUI(); climateZoneMessage('Zona criada. Os controles de clima agora editam esta região.');
+    saveGrid(); climateZoneSync(); climateZoneOpen(z.id); climateZoneMessage('Zona criada. Configure o clima nas propriedades da região.');
   }, true);
   boardWrap.addEventListener('pointercancel', () => { climateZoneStart = null; climateZonePreview = null; }, true);
   climateZoneDrawBtn.addEventListener('click', () => {
@@ -9240,17 +9337,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     climateZoneMode = !climateZoneMode; climateZoneDrawBtn.classList.toggle('active', climateZoneMode);
     climateZoneMessage(climateZoneMode ? 'Arraste no mapa para delimitar a região.' : 'Desenho de região cancelado.');
   });
-  climateZoneSelect.addEventListener('change', () => { climateZoneSelected = climateZoneSelect.value; syncEnvUI(); });
-  climateZoneApplyBtn.addEventListener('click', () => {
-    const z = climateZones().find(v => v.id === climateZoneSelected); if (!z) return;
-    z.env = normalizeEnv(gridConfig.env); climateZoneSync(); saveGrid();
-    climateZoneMessage('Clima atual aplicado à zona "' + z.name + '".');
-  });
-  climateZoneDeleteBtn.addEventListener('click', () => {
-    const i = climateZones().findIndex(v => v.id === climateZoneSelected); if (i < 0) return;
-    const z = climateZones()[i]; if (!confirm('Excluir a zona "' + z.name + '"?')) return;
-    climateZones().splice(i,1); climateZoneSelected = ''; climateZoneSync(); saveGrid(); climateZoneMessage('Zona excluída.');
-  });
+
   function climateZoneFrame(ts) {
     requestAnimationFrame(climateZoneFrame);
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5), W = innerWidth, H = innerHeight;
@@ -9343,8 +9430,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
 
   function syncEnvUI() {
     const e = normalizeEnv(gridConfig && gridConfig.env);
-    const selectedZone = climateZones().find(z => z.id === climateZoneSelected);
-    const weatherE = selectedZone ? normalizeEnv(selectedZone.env) : e;
+    const weatherE = e;
     envPanel.querySelectorAll('[data-time]').forEach((b) => b.classList.toggle('active', b.dataset.time === e.time));
     envPanel.querySelectorAll('[data-weather]').forEach((b) => b.classList.toggle('active', b.dataset.weather === weatherE.weather));
     const set = (inp, v) => { if (String(inp.value) !== String(v)) inp.value = v; };
@@ -9369,13 +9455,6 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
 
   function setEnv(patch) {
     if (currentRole !== 'mestre' || !currentSceneId) return;
-    const weatherKeys = ['weather','weatherIntensity','weatherColor','weatherSpeed','weatherDirection','weatherDensity','weatherSize','wind','lightning'];
-    const keys = Object.keys(patch || {});
-    const selectedZone = climateZones().find(z => z.id === climateZoneSelected);
-    if (selectedZone && keys.length && keys.every(k => weatherKeys.includes(k))) {
-      selectedZone.env = normalizeEnv(Object.assign({}, selectedZone.env, patch));
-      syncEnvUI(); saveGrid(); return;
-    }
     const e = normalizeEnv(Object.assign({}, normalizeEnv(gridConfig.env), patch));
     gridConfig.env = e;
     applyEnvironment();
