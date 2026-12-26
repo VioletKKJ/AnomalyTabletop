@@ -9193,11 +9193,13 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   function climateZoneMessage(message) { climateZoneStatus.textContent = message; }
   function climateZoneSync() {
     const keep = climateZoneSelected;
+    const zones = climateZones();
     climateZoneSelect.innerHTML = '<option value="">Nenhuma zona selecionada</option>';
-    climateZones().forEach(z => { const o = document.createElement('option'); o.value = z.id; o.textContent = z.name + ' · ' + z.env.weather; climateZoneSelect.appendChild(o); });
-    climateZoneSelect.value = climateZones().some(z => z.id === keep) ? keep : '';
+    zones.forEach(z => { const o = document.createElement('option'); o.value = z.id; o.textContent = z.name + ' · ' + z.env.weather; climateZoneSelect.appendChild(o); });
+    climateZoneSelect.value = zones.some(z => z.id === keep) ? keep : '';
     climateZoneSelected = climateZoneSelect.value;
-    climateZoneRuntime.clear();
+    const activeIds = new Set(zones.map(z => z.id));
+    for (const id of climateZoneRuntime.keys()) if (!activeIds.has(id)) climateZoneRuntime.delete(id);
   }
   function climateZoneWorld(e) { return { x: (e.clientX - boardX) / scale, y: (e.clientY - boardY) / scale }; }
   function climateZonePointerDown(e) {
@@ -9251,6 +9253,114 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
   });
   function climateZoneFrame(ts) {
     requestAnimationFrame(climateZoneFrame);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5), W = innerWidth, H = innerHeight;
+    if (climateZoneCanvas.width !== Math.round(W*dpr) || climateZoneCanvas.height !== Math.round(H*dpr)) {
+      climateZoneCanvas.width = Math.round(W*dpr); climateZoneCanvas.height = Math.round(H*dpr);
+    }
+    const ctx = climateZoneCtx;
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(0,0,climateZoneCanvas.width,climateZoneCanvas.height);
+
+    // As partículas vivem no espaço do mapa. A câmera transforma apenas a forma
+    // como elas são desenhadas, então zoom e pan não alteram sua física ou densidade.
+    ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*boardX,dpr*boardY);
+    climateZones().forEach(z => {
+      const e = normalizeEnv(z.env), def = ENV_WEATHER[e.weather], kind = def && def.kind;
+      if (!kind || z.w <= 0 || z.h <= 0) return;
+      const screenX = boardX + z.x*scale, screenY = boardY + z.y*scale;
+      const screenW = z.w*scale, screenH = z.h*scale;
+      if (screenX>W || screenY>H || screenX+screenW<0 || screenY+screenH<0 || screenW<2 || screenH<2) return;
+
+      // Mantém aproximadamente a densidade por área do mapa, sem multiplicar
+      // a contagem pelo zoom. A contagem só muda quando a zona ou seus controles mudam.
+      const baseCount = (kind==='rain'?110:kind==='snow'?70:kind==='ash'?40:8) * e.weatherIntensity * e.weatherDensity;
+      const areaFactor = (z.w*z.h)/(160*160);
+      const count = Math.max(1, Math.min(1200, Math.round(baseCount*areaFactor)));
+      let rt = climateZoneRuntime.get(z.id);
+      if (!rt || rt.kind !== kind) {
+        rt = { kind, last: ts, parts: [] };
+        climateZoneRuntime.set(z.id, rt);
+      }
+      if (rt.parts.length > count) rt.parts.length = count;
+      while (rt.parts.length < count) {
+        rt.parts.push({ x:Math.random()*z.w, y:Math.random()*z.h, ph:Math.random()*6.2832, r:.7+Math.random()*1.8 });
+      }
+      const dt = Math.min(.05, Math.max(0, (ts-(rt.last || ts))/1000));
+      rt.last = ts;
+      rt.parts.forEach(p => {
+        if (p.x > z.w || p.y > z.h) { p.x = Math.random()*z.w; p.y = Math.random()*z.h; }
+      });
+
+      ctx.save();
+      ctx.beginPath(); ctx.rect(z.x,z.y,z.w,z.h); ctx.clip();
+      const angle = e.weatherDirection*Math.PI/180;
+      if (kind === 'rain') {
+        const vx = (Math.sin(angle)*380 + e.wind*380)*e.weatherSpeed;
+        const vy = 760*Math.max(.2,Math.cos(angle))*e.weatherSpeed;
+        ctx.strokeStyle = e.weatherColor; ctx.globalAlpha = .58; ctx.lineWidth = Math.max(.35,1.2*e.weatherSize);
+        ctx.beginPath();
+        rt.parts.forEach(p => {
+          p.x += vx*dt; p.y += vy*dt;
+          if (p.y > z.h+12 || p.y < -12 || p.x > z.w+12 || p.x < -12) {
+            p.x = Math.random()*z.w; p.y = -Math.random()*Math.min(80,z.h);
+          }
+          ctx.moveTo(z.x+p.x,z.y+p.y);
+          ctx.lineTo(z.x+p.x-vx*.018,z.y+p.y-vy*.018);
+        });
+        ctx.stroke();
+      } else if (kind === 'snow') {
+        ctx.fillStyle = e.weatherColor; ctx.globalAlpha = .85; ctx.beginPath();
+        rt.parts.forEach(p => {
+          p.ph += dt*e.weatherSpeed;
+          p.x += (Math.sin(angle)*28 + e.wind*30 + Math.sin(p.ph)*7)*e.weatherSpeed*dt;
+          p.y += 24*e.weatherSpeed*dt;
+          if (p.y > z.h+8) { p.y = -8; p.x = Math.random()*z.w; }
+          if (p.x > z.w+8) p.x = -8;
+          if (p.x < -8) p.x = z.w+8;
+          const px=z.x+p.x, py=z.y+p.y, radius=p.r*e.weatherSize;
+          ctx.moveTo(px+radius,py); ctx.arc(px,py,Math.max(.2,radius),0,6.2832);
+        });
+        ctx.fill();
+      } else if (kind === 'ash') {
+        rt.parts.forEach(p => {
+          p.ph += dt*e.weatherSpeed;
+          p.x += (Math.sin(angle)*16 + e.wind*24 + Math.sin(p.ph)*4)*e.weatherSpeed*dt;
+          p.y += (Math.sin(p.ph)>0?-9:6)*e.weatherSpeed*dt;
+          if (p.y < -8 || p.y > z.h+8) { p.y=Math.random()*z.h; p.x=Math.random()*z.w; }
+          if (p.x > z.w+8) p.x=-8;
+          if (p.x < -8) p.x=z.w+8;
+          ctx.fillStyle=e.weatherColor; ctx.globalAlpha=.58; ctx.beginPath();
+          ctx.arc(z.x+p.x,z.y+p.y,Math.max(.2,p.r*e.weatherSize),0,6.2832); ctx.fill();
+        });
+      } else if (kind === 'fog') {
+        rt.parts.forEach(p => {
+          p.ph += dt*e.weatherSpeed;
+          p.x += Math.sin(p.ph*.15)*5*dt;
+          p.y += Math.cos(p.ph*.11)*2*dt;
+          if (p.x < -z.w*.08) p.x=z.w*1.08;
+          if (p.x > z.w*1.08) p.x=-z.w*.08;
+          if (p.y < -z.h*.08) p.y=z.h*1.08;
+          if (p.y > z.h*1.08) p.y=-z.h*.08;
+          const px=z.x+p.x, py=z.y+p.y, radius=Math.max(35,Math.min(z.w,z.h)*.2);
+          const g=ctx.createRadialGradient(px,py,0,px,py,radius);
+          g.addColorStop(0,wxRgba(e.weatherColor,.15*e.weatherIntensity));
+          g.addColorStop(1,wxRgba(e.weatherColor,0));
+          ctx.fillStyle=g; ctx.fillRect(px-radius,py-radius,radius*2,radius*2);
+        });
+      }
+      ctx.restore();
+    });
+
+    // A ferramenta de desenho e seus previews continuam em coordenadas de tela.
+    if (climateZoneMode) {
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      ctx.save(); ctx.strokeStyle='#d7b2f5'; ctx.lineWidth=2; ctx.setLineDash([7,5]);
+      if (climateZonePreview) { ctx.fillStyle='rgba(157,78,223,.12)'; ctx.fillRect(climateZonePreview.x,climateZonePreview.y,climateZonePreview.w,climateZonePreview.h); ctx.strokeRect(climateZonePreview.x,climateZonePreview.y,climateZonePreview.w,climateZonePreview.h); }
+      climateZones().forEach(z=>ctx.strokeRect(boardX+z.x*scale,boardY+z.y*scale,z.w*scale,z.h*scale));
+      ctx.restore();
+    }
+  }
+  requestAnimationFrame(climateZoneFrame);
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5), W = innerWidth, H = innerHeight;
     if (climateZoneCanvas.width !== Math.round(W*dpr) || climateZoneCanvas.height !== Math.round(H*dpr)) {
       climateZoneCanvas.width = Math.round(W*dpr); climateZoneCanvas.height = Math.round(H*dpr);
@@ -9370,7 +9480,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     const selectedZone = climateZones().find(z => z.id === climateZoneSelected);
     if (selectedZone && keys.length && keys.every(k => weatherKeys.includes(k))) {
       selectedZone.env = normalizeEnv(Object.assign({}, selectedZone.env, patch));
-      climateZoneSync(); syncEnvUI(); saveGrid(); return;
+      syncEnvUI(); saveGrid(); return;
     }
     const e = normalizeEnv(Object.assign({}, normalizeEnv(gridConfig.env), patch));
     gridConfig.env = e;
