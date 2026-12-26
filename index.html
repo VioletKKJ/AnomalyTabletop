@@ -9230,7 +9230,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     z.env = normalizeEnv(gridConfig.env);
     climateZones().push(z); climateZoneSelected = z.id; climateZoneSync();
     climateZoneMode = false; climateZoneDrawBtn.classList.remove('active');
-    saveGrid(); climateZoneMessage('Zona criada. Ajuste o clima acima e clique em "Aplicar clima atual".');
+    saveGrid(); syncEnvUI(); climateZoneMessage('Zona criada. Os controles de clima agora editam esta região.');
   }, true);
   boardWrap.addEventListener('pointercancel', () => { climateZoneStart = null; climateZonePreview = null; }, true);
   climateZoneDrawBtn.addEventListener('click', () => {
@@ -9238,7 +9238,7 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
     climateZoneMode = !climateZoneMode; climateZoneDrawBtn.classList.toggle('active', climateZoneMode);
     climateZoneMessage(climateZoneMode ? 'Arraste no mapa para delimitar a região.' : 'Desenho de região cancelado.');
   });
-  climateZoneSelect.addEventListener('change', () => { climateZoneSelected = climateZoneSelect.value; });
+  climateZoneSelect.addEventListener('change', () => { climateZoneSelected = climateZoneSelect.value; syncEnvUI(); });
   climateZoneApplyBtn.addEventListener('click', () => {
     const z = climateZones().find(v => v.id === climateZoneSelected); if (!z) return;
     z.env = normalizeEnv(gridConfig.env); climateZoneSync(); saveGrid();
@@ -9336,21 +9336,23 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
 
   function syncEnvUI() {
     const e = normalizeEnv(gridConfig && gridConfig.env);
+    const selectedZone = climateZones().find(z => z.id === climateZoneSelected);
+    const weatherE = selectedZone ? normalizeEnv(selectedZone.env) : e;
     envPanel.querySelectorAll('[data-time]').forEach((b) => b.classList.toggle('active', b.dataset.time === e.time));
-    envPanel.querySelectorAll('[data-weather]').forEach((b) => b.classList.toggle('active', b.dataset.weather === e.weather));
+    envPanel.querySelectorAll('[data-weather]').forEach((b) => b.classList.toggle('active', b.dataset.weather === weatherE.weather));
     const set = (inp, v) => { if (String(inp.value) !== String(v)) inp.value = v; };
     set(envTintInp, e.tint);
     set(envTintAmt, Math.round(e.tintAmount * 100)); envTintAmtVal.textContent = Math.round(e.tintAmount * 100) + '%';
     set(envDarkInp, Math.round(e.darkness * 100)); envDarkVal.textContent = Math.round(e.darkness * 100) + '%';
     set(envVigInp, Math.round(e.vignette * 100)); envVigVal.textContent = Math.round(e.vignette * 100) + '%';
-    set(envIntInp, Math.round(e.weatherIntensity * 100)); envIntVal.textContent = Math.round(e.weatherIntensity * 100) + '%';
-    set(envWeatherColor, e.weatherColor); envWeatherColorVal.textContent = e.weatherColor.toUpperCase();
-    set(envWeatherSpeed, Math.round(e.weatherSpeed * 100)); envWeatherSpeedVal.textContent = Math.round(e.weatherSpeed * 100) + '%';
-    set(envWeatherDirection, e.weatherDirection); envWeatherDirectionVal.textContent = e.weatherDirection + '°';
-    set(envWeatherDensity, Math.round(e.weatherDensity * 100)); envWeatherDensityVal.textContent = Math.round(e.weatherDensity * 100) + '%';
-    set(envWeatherSize, Math.round(e.weatherSize * 100)); envWeatherSizeVal.textContent = Math.round(e.weatherSize * 100) + '%';
-    set(envWindInp, Math.round(e.wind * 100)); envWindVal.textContent = Math.round(e.wind * 100);
-    envLightningInp.checked = e.lightning;
+    set(envIntInp, Math.round(weatherE.weatherIntensity * 100)); envIntVal.textContent = Math.round(weatherE.weatherIntensity * 100) + '%';
+    set(envWeatherColor, weatherE.weatherColor); envWeatherColorVal.textContent = weatherE.weatherColor.toUpperCase();
+    set(envWeatherSpeed, Math.round(weatherE.weatherSpeed * 100)); envWeatherSpeedVal.textContent = Math.round(weatherE.weatherSpeed * 100) + '%';
+    set(envWeatherDirection, weatherE.weatherDirection); envWeatherDirectionVal.textContent = weatherE.weatherDirection + '°';
+    set(envWeatherDensity, Math.round(weatherE.weatherDensity * 100)); envWeatherDensityVal.textContent = Math.round(weatherE.weatherDensity * 100) + '%';
+    set(envWeatherSize, Math.round(weatherE.weatherSize * 100)); envWeatherSizeVal.textContent = Math.round(weatherE.weatherSize * 100) + '%';
+    set(envWindInp, Math.round(weatherE.wind * 100)); envWindVal.textContent = Math.round(weatherE.wind * 100);
+    envLightningInp.checked = weatherE.lightning;
     envShadowDial.style.setProperty('--ang', e.shadowAngle + 'deg');
     envShadowDial.classList.toggle('off', !e.shadowOn);
     envShadowVal.textContent = e.shadowAngle + '°';
@@ -9360,6 +9362,13 @@ body.projetor .ivTools,body.projetor .ivHint,body.projetor #itemsPanel{display:n
 
   function setEnv(patch) {
     if (currentRole !== 'mestre' || !currentSceneId) return;
+    const weatherKeys = ['weather','weatherIntensity','weatherColor','weatherSpeed','weatherDirection','weatherDensity','weatherSize','wind','lightning'];
+    const keys = Object.keys(patch || {});
+    const selectedZone = climateZones().find(z => z.id === climateZoneSelected);
+    if (selectedZone && keys.length && keys.every(k => weatherKeys.includes(k))) {
+      selectedZone.env = normalizeEnv(Object.assign({}, selectedZone.env, patch));
+      climateZoneSync(); syncEnvUI(); saveGrid(); return;
+    }
     const e = normalizeEnv(Object.assign({}, normalizeEnv(gridConfig.env), patch));
     gridConfig.env = e;
     applyEnvironment();
